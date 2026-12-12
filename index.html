@@ -41,12 +41,16 @@ textarea { min-height:64px; resize:vertical; }
 .dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; vertical-align:middle; }
 .g { background:var(--ok); } .r { background:var(--bad); } .y { background:var(--warn); }
 .load { text-align:center; color:var(--hint); padding:60px 0; }
+.tabs { display:flex; background:var(--card); border-radius:12px; padding:4px; margin-bottom:14px; }
+.tabs div { flex:1; text-align:center; padding:9px 6px; border-radius:9px; font-size:14px; cursor:pointer; color:var(--hint); }
+.tabs div.on { background:var(--bg); color:var(--tx); font-weight:600; }
+.two { display:flex; gap:10px; } .two > div { flex:1; min-width:0; }
 </style>
 </head>
 <body>
 <div class="wrap" id="app"><div class="load">Yuklanmoqda…</div></div>
 <script>
-var INIT = '', DATA = null, TANLANGAN = null;
+var INIT = '', DATA = null, TANLANGAN = null, TAB = 't', STUR = 'javob';
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 function xato(e) { document.getElementById('app').innerHTML = '<div class="load">⚠️ ' + esc(e && e.message ? e.message : e) + '</div>'; }
 
@@ -60,7 +64,7 @@ function api(amal, args, ok, err) {
 function Runner(s, f) { this.s = s; this.f = f; }
 Runner.prototype.withSuccessHandler = function (s) { return new Runner(s, this.f); };
 Runner.prototype.withFailureHandler = function (f) { return new Runner(this.s, f); };
-['ilovaMalumot', 'ilovaYubor'].forEach(function (n) {
+['ilovaMalumot', 'ilovaYubor', 'ilovaSorov'].forEach(function (n) {
   Runner.prototype[n] = function () { api(n, [].slice.call(arguments), this.s, this.f); };
 });
 var google = { script: { run: new Runner(null, null) } };
@@ -89,11 +93,21 @@ function chiz(d) {
   xato(d.xabar || 'Siz ro\'yxatda topilmadingiz.');
 }
 
-/* ---------- XODIM FORMASI ---------- */
+/* ---------- XODIM ---------- */
 function forma(d) {
-  TANLANGAN = d.keyingi || (d.kunlar[0] && d.kunlar[0].kalit);
-  var h = '<h1>Assalomu alaykum, ' + esc(d.ism.split(' ')[1] || d.ism) + '!</h1><div class="sub">Kunlik davomat — borishingiz kerak bo\'lgan tashkilotni yozing</div>';
-  h += '<div class="card"><h2>📅 Qaysi kun?</h2><div class="chips" id="kunlar">';
+  var h = '<h1>Assalomu alaykum, ' + esc(d.ism.split(' ')[1] || d.ism) + '!</h1><div class="sub">Kunlik davomat va so\'rovlar</div>';
+  h += '<div class="tabs" id="tabs"><div data-t="t"' + (TAB === 't' ? ' class="on"' : '') + '>🏢 Tashkilot</div><div data-t="s"' + (TAB === 's' ? ' class="on"' : '') + '>📨 So\'rov</div></div><div id="bolim"></div>';
+  document.getElementById('app').innerHTML = h;
+  document.getElementById('tabs').addEventListener('click', function (e) {
+    var t = e.target.closest('[data-t]'); if (!t || t.getAttribute('data-t') === TAB) return;
+    TAB = t.getAttribute('data-t'); forma(DATA);
+  });
+  if (TAB === 's') sorovBolim(d); else tashkilotBolim(d);
+}
+
+function tashkilotBolim(d) {
+  TANLANGAN = TANLANGAN || d.keyingi || (d.kunlar[0] && d.kunlar[0].kalit);
+  var h = '<div class="card"><h2>📅 Qaysi kun?</h2><div class="chips" id="kunlar">';
   d.kunlar.forEach(function (k) { h += '<div class="chip' + (k.kalit === TANLANGAN ? ' on' : '') + '" data-k="' + k.kalit + '">' + esc(k.qisqa) + '<small>' + esc(k.hafta) + '</small></div>'; });
   h += '</div><div class="joriy" id="joriy"></div></div>';
   h += '<div class="card"><h2>🏢 Tashkilot</h2>' +
@@ -107,7 +121,7 @@ function forma(d) {
     d.oxirgi.forEach(function (o, i) { h += '<div class="row" data-o="' + i + '" style="cursor:pointer"><span>' + esc(o.nomi) + '</span><span class="t">' + esc(o.inn || '') + '</span></div>'; });
     h += '</div>';
   }
-  document.getElementById('app').innerHTML = h;
+  document.getElementById('bolim').innerHTML = h;
   joriyKor();
   document.getElementById('kunlar').addEventListener('click', function (e) {
     var c = e.target.closest('.chip'); if (!c) return;
@@ -119,7 +133,7 @@ function forma(d) {
   nomi.addEventListener('input', function () {
     var q = norm(nomi.value); if (q.length < 3) { sug.style.display = 'none'; return; }
     var t = d.tashkilotlar.filter(function (x) { return norm(x[0]).indexOf(q) >= 0 || (x[1] && x[1].indexOf(nomi.value.trim()) === 0); }).slice(0, 30);
-    sug.innerHTML = t.map(function (x, i) { return '<div data-i="' + d.tashkilotlar.indexOf(x) + '">' + esc(x[0]) + '<small>' + esc(x[1] || '') + '</small></div>'; }).join('');
+    sug.innerHTML = t.map(function (x) { return '<div data-i="' + d.tashkilotlar.indexOf(x) + '">' + esc(x[0]) + '<small>' + esc(x[1] || '') + '</small></div>'; }).join('');
     sug.style.display = t.length ? 'block' : 'none';
   });
   sug.addEventListener('click', function (e) {
@@ -165,6 +179,59 @@ function yubor() {
   }).ilovaYubor(INIT, f);
 }
 function val(i) { return document.getElementById(i).value.trim(); }
+
+/* ---------- SO'ROV (javob / otpuska / balnichniy) ---------- */
+var SOROV_TUR = [['javob', '🙋 Javob so\'rash'], ['otpuska', '🏖 Otpuska'], ['kasal', '🤒 Balnichniy']];
+var HOLAT = { kutilmoqda: '⏳ kutilmoqda', ruxsat: '✅ ruxsat berildi', rad: '❌ rad etildi' };
+
+function sorovBolim(d) {
+  var bosh = d.keyingi || d.bugun;
+  var h = '<div class="card"><h2>📨 So\'rov turi</h2><div class="chips" id="sturlar">';
+  SOROV_TUR.forEach(function (t) { h += '<div class="chip' + (t[0] === STUR ? ' on' : '') + '" data-s="' + t[0] + '">' + t[1] + '</div>'; });
+  h += '</div>' +
+    '<div class="two"><div><label>Boshlanish</label><input type="date" id="sdan" min="' + esc(d.bugun) + '" value="' + esc(bosh) + '"></div>' +
+    '<div><label>Tugash</label><input type="date" id="sgacha" min="' + esc(d.bugun) + '" value="' + esc(bosh) + '"></div></div>' +
+    '<div class="joriy">Bir kunlik bo\'lsa — ikkala sana bir xil qolsin. Faqat ish kunlari hisoblanadi.</div>' +
+    '<label>Sabab (ixtiyoriy)</label><textarea id="ssabab" placeholder="Masalan: oilaviy sabab, shifokor ko\'rigi"></textarea>' +
+    '<button class="btn" id="syubor">Rahbarga yuborish</button><div class="msg" id="snatija"></div></div>';
+  h += '<div class="card"><h2>🗂 Mening so\'rovlarim</h2><div id="slar"></div></div>';
+  document.getElementById('bolim').innerHTML = h;
+  sorovlarimKor();
+  document.getElementById('sturlar').addEventListener('click', function (e) {
+    var c = e.target.closest('.chip'); if (!c) return;
+    STUR = c.getAttribute('data-s');
+    Array.prototype.forEach.call(this.children, function (x) { x.classList.toggle('on', x === c); });
+  });
+  var dan = document.getElementById('sdan'), gacha = document.getElementById('sgacha');
+  dan.addEventListener('change', function () { if (!gacha.value || gacha.value < dan.value) gacha.value = dan.value; gacha.min = dan.value; });
+  document.getElementById('syubor').addEventListener('click', sorovYubor);
+}
+
+function sorovlarimKor() {
+  var l = DATA.sorovlarim || [], el = document.getElementById('slar');
+  if (!el) return;
+  el.innerHTML = l.length ? l.map(function (s) {
+    return '<div class="row"><span>' + esc(s.tur) + '<br><small style="color:var(--hint)">' + esc(s.oraliq) + (s.sabab ? ' · ' + esc(s.sabab) : '') + '</small></span><span class="t">' + esc(HOLAT[s.holat] || s.holat) + '</span></div>';
+  }).join('') : '<div class="sub" style="margin:0">Hozircha so\'rov yo\'q</div>';
+}
+
+function sorovYubor() {
+  var f = { tur: STUR, dan: val('sdan'), gacha: val('sgacha'), sabab: val('ssabab') };
+  var n = document.getElementById('snatija');
+  n.className = 'msg';
+  if (!f.dan) { n.className = 'msg err'; n.textContent = 'Boshlanish sanasini tanlang.'; return; }
+  var b = document.getElementById('syubor'); b.disabled = true; b.textContent = 'Yuborilmoqda…';
+  google.script.run.withSuccessHandler(function (r) {
+    b.disabled = false; b.textContent = 'Rahbarga yuborish';
+    if (r && r.ok) {
+      n.className = 'msg ok'; n.textContent = '📨 ' + r.xabar + ' Javobini botda olasiz.';
+      document.getElementById('ssabab').value = '';
+      DATA.sorovlarim = r.sorovlarim || DATA.sorovlarim; sorovlarimKor();
+    } else { n.className = 'msg err'; n.textContent = (r && r.xabar) || 'Xatolik yuz berdi.'; }
+  }).withFailureHandler(function (e) {
+    b.disabled = false; b.textContent = 'Rahbarga yuborish'; n.className = 'msg err'; n.textContent = e && e.message ? e.message : String(e);
+  }).ilovaSorov(INIT, f);
+}
 
 /* ---------- RAHBAR PANELI ---------- */
 function panel(d) {
