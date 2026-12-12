@@ -126,6 +126,12 @@ button.it { width: 100%; border: 0; background: transparent; text-align: left; c
 .bos .e { font-size: 44px; }
 .bos h2 { font-size: 18px; margin: 12px 0 6px; }
 .bos p { color: var(--hint); margin: 0; }
+/* Xarita */
+.xarita { height: 380px; background: var(--fld); }
+.mk { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: #fff; font: 600 12px "Onest", sans-serif; border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .3); }
+.mk.off { background: #9aa0a8 !important; }
+.leaflet-popup-content { font-family: "Onest", sans-serif; font-size: 14px; margin: 10px 12px; }
+.seg + .seg { margin-top: -8px; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
 </head>
@@ -135,7 +141,7 @@ button.it { width: 100%; border: 0; background: transparent; text-align: left; c
 <script>
 var API = 'https://script.google.com/macros/s/AKfycbz2uKCw24yYG5e1ESkQLk8Siase6hWzIb01jz3OoS9uu0-BzYXQhAdK1XDnKe8i0LpW/exec?api=1';
 var TG = window.Telegram && window.Telegram.WebApp;
-var INIT = '', DATA = null, TANLANGAN = null, TAB = 't', STUR = 'javob', PKUN = 0, OCHIQ = false;
+var INIT = '', DATA = null, TANLANGAN = null, TAB = 't', STUR = 'javob', PKUN = 0, OCHIQ = false, PTAB = 'd', XARITA = null, MARKER = {};
 var OYLAR = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
 var HAFTA = ['yakshanba', 'dushanba', 'seshanba', 'chorshanba', 'payshanba', 'juma', 'shanba'];
 var HQ = ['Ya', 'Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh'];
@@ -353,9 +359,13 @@ function sorovYubor() {
 function panel(d) {
   asosiy(null);
   if (PKUN >= d.kunlar.length) PKUN = 0;
+  var geo = d.geo || [], faol = geo.filter(function (g) { return g.faol; }).length;
   var h = '<div class="top"><div><h1>Davomat</h1><p>Yangilandi: ' + esc(d.vaqt) + '</p></div><button class="ibtn" id="yangila" aria-label="Yangilash">' + IKON_YANGILA + '</button></div>';
+  h += '<div class="seg" id="ptab"><button data-x="d" class="' + (PTAB === 'd' ? 'on' : '') + '">Davomat</button><button data-x="x" class="' + (PTAB === 'x' ? 'on' : '') + '">Xarita' + (faol ? ' (' + faol + ')' : '') + '</button></div>';
+  if (PTAB === 'x') { h += xaritaHtml(geo); }
+  else {
   if (d.kunlar.length > 1) {
-    h += '<div class="seg">';
+    h += '<div class="seg" id="pkun">';
     d.kunlar.forEach(function (k, i) { h += '<button data-p="' + i + '" class="' + (i === PKUN ? 'on' : '') + '">' + esc(k.sarlavha.split(' — ')[0]) + '</button>'; });
     h += '</div>';
   }
@@ -377,14 +387,55 @@ function panel(d) {
     return '<div class="it">' + ava(s.ism) + '<span class="tx"><div>' + esc(s.ism) + '</div><small>' + esc(s.tur) + ', ' + esc(s.oraliq) + (s.sabab ? ', ' + esc(s.sabab) : '') + '</small></span></div>';
   }).join('') : '<div class="bosh">Yangi so\'rov yo\'q.</div>';
   h += '</div>' + (d.sorovlar.length ? '<div class="izoh">Ruxsat berish yoki rad etish — botdagi so\'rov xabarida.</div>' : '') + '</div>';
+  }
+  XARITA = null;
   $('app').innerHTML = h;
+  $('ptab').addEventListener('click', function (e) { var b = e.target.closest('[data-x]'); if (!b || b.getAttribute('data-x') === PTAB) return; PTAB = b.getAttribute('data-x'); sezgi('tanlov'); panel(DATA); });
+  if (PTAB === 'x') xaritaChiz(geo);
   $('yangila').addEventListener('click', function () {
     var b = this; b.classList.add('spin'); sezgi('tanlov');
     yukla().catch(function (e) { b.classList.remove('spin'); toast(e.message); });
   });
-  var seg = document.querySelector('.seg');
+  var seg = $('pkun');
   if (seg) seg.addEventListener('click', function (e) { var b = e.target.closest('[data-p]'); if (!b) return; PKUN = +b.getAttribute('data-p'); sezgi('tanlov'); panel(DATA); });
   var kop = $('kop'); if (kop) kop.addEventListener('click', function () { OCHIQ = true; panel(DATA); });
+}
+
+/* ---------- XARITA ---------- */
+function xaritaHtml(geo) {
+  var h = '<div class="blk"><div class="card"><div class="xarita" id="xarita"></div></div></div>';
+  h += '<div class="blk"><div class="cap">Jonli joylashuv<span>' + geo.length + '</span></div><div class="card">';
+  h += geo.length ? geo.slice().sort(function (a, b) { return (b.faol - a.faol) || a.ism.localeCompare(b.ism); }).map(function (g, i) {
+    return '<button class="it" data-g="' + esc(g.ism) + '">' + ava(g.ism) + '<span class="tx"><div>' + esc(g.ism) + '</div><small>Oxirgi: ' + esc(g.vaqt) + (g.daq > 0 ? ', ' + daqMatn(g.daq) : '') + '</small></span><span class="pill ' + (g.faol ? 'p-ok">Faol' : 'p-bad">O\'chgan') + '</span></button>';
+  }).join('') : '<div class="bosh">Bugun hali hech kim jonli joylashuv yubormagan. Zoom havolasini botga yuborsangiz, xodimlar joylashuvini shu yerda ko\'rasiz.</div>';
+  return h + '</div><div class="izoh">Kulrang nuqta — joylashuv o\'chirilgan yoki ish vaqti tugagan.</div></div>';
+}
+function daqMatn(m) { return m < 60 ? m + ' daqiqa oldin' : Math.floor(m / 60) + ' soat oldin'; }
+function leafletYukla(cb) {
+  if (window.L) return cb();
+  var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'; document.head.appendChild(l);
+  var s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'; s.onload = cb;
+  s.onerror = function () { var x = $('xarita'); if (x) x.innerHTML = '<div class="bosh">Xaritani yuklab bo\'lmadi. Internetni tekshiring.</div>'; };
+  document.head.appendChild(s);
+}
+function xaritaChiz(geo) {
+  leafletYukla(function () {
+    var el = $('xarita'); if (!el) return;
+    XARITA = L.map(el, { zoomControl: true, attributionControl: true }).setView([41.3111, 69.2797], 11);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap, &copy; CARTO' }).addTo(XARITA);
+    MARKER = {};
+    var nuqtalar = [];
+    geo.forEach(function (g) {
+      var ic = L.divIcon({ className: '', html: '<div class="mk' + (g.faol ? '' : ' off') + '" style="background:' + rang(g.ism) + '">' + esc(bosh(g.ism).toUpperCase()) + '</div>', iconSize: [34, 34], iconAnchor: [17, 17] });
+      MARKER[g.ism] = L.marker([g.lat, g.lon], { icon: ic }).addTo(XARITA).bindPopup('<b>' + esc(g.ism) + '</b><br>' + esc(g.vaqt) + (g.daq > 0 ? ', ' + daqMatn(g.daq) : '') + (g.faol ? '' : '<br>Joylashuv o\'chgan'));
+      nuqtalar.push([g.lat, g.lon]);
+    });
+    if (nuqtalar.length === 1) XARITA.setView(nuqtalar[0], 15);
+    else if (nuqtalar.length > 1) XARITA.fitBounds(nuqtalar, { padding: [30, 30], maxZoom: 15 });
+    document.querySelectorAll('[data-g]').forEach(function (b) {
+      b.addEventListener('click', function () { var m = MARKER[b.getAttribute('data-g')]; if (!m) return; sezgi('tanlov'); window.scrollTo({ top: 0, behavior: 'smooth' }); XARITA.setView(m.getLatLng(), 16); m.openPopup(); });
+    });
+  });
 }
 
 function royxat(sarlavha, l, pill, qisqa) {
