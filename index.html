@@ -126,6 +126,12 @@ button.it { width: 100%; border: 0; background: transparent; text-align: left; c
 .bos .e { font-size: 44px; }
 .bos h2 { font-size: 18px; margin: 12px 0 6px; }
 .bos p { color: var(--hint); margin: 0; }
+.bos .btn { margin-top: 22px; }
+.bos .ikkinchi { background: var(--fld); color: var(--tx); margin-top: 10px; }
+.pin { width: 64px; height: 64px; margin: 0 auto; border-radius: 50%; background: var(--acc); display: grid; place-items: center; font-size: 30px; position: relative; }
+.pin::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 3px solid var(--acc); animation: pul 1.4s ease-out infinite; }
+@keyframes pul { from { transform: scale(1); opacity: .7; } to { transform: scale(1.8); opacity: 0; } }
+.pin.ok { background: var(--ok); color: #fff; } .pin.xato { background: var(--bad); color: #fff; } .pin.ok::after, .pin.xato::after { display: none; }
 /* Xarita */
 .xarita { height: 380px; background: var(--fld); }
 .mk { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: #fff; font: 600 12px "Onest", sans-serif; border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .3); }
@@ -203,6 +209,8 @@ function yukla() { return api('ilovaMalumot', [INIT]).then(chiz); }
 (function () {
   if (TG) { try { TG.ready(); TG.expand(); } catch (e) {} INIT = TG.initData || ''; mavzu(); }
   if (!INIT) { bosEkran('📋', 'Davomat ilovasi', 'Ilovani Telegram\'dagi @uniconsoft_davomat_bot orqali oching.'); return; }
+  var rejim = new URLSearchParams(location.search).get('m');
+  if (rejim === 'zoom' || rejim === 'tasdiq') { joyRejim(rejim); return; }
   skelet();
   yukla().catch(xato);
 })();
@@ -408,8 +416,9 @@ function xaritaHtml(geo) {
   h += geo.length ? geo.slice().sort(function (a, b) { return (b.faol - a.faol) || a.ism.localeCompare(b.ism); }).map(function (g, i) {
     return '<button class="it" data-g="' + esc(g.ism) + '">' + ava(g.ism) + '<span class="tx"><div>' + esc(g.ism) + '</div><small>Oxirgi: ' + esc(g.vaqt) + (g.daq > 0 ? ', ' + daqMatn(g.daq) : '') + '</small></span><span class="pill ' + (g.faol ? 'p-ok">Faol' : 'p-bad">O\'chgan') + '</span></button>';
   }).join('') : '<div class="bosh">Bugun hali hech kim jonli joylashuv yubormagan. Zoom havolasini botga yuborsangiz, xodimlar joylashuvini shu yerda ko\'rasiz.</div>';
-  return h + '</div><div class="izoh">Kulrang nuqta — joylashuv o\'chirilgan yoki ish vaqti tugagan.</div></div>';
+  return h + '</div><div class="izoh">Ismni bossangiz, xaritada ko\'rsatiladi; nuqtani bosib Yandex Xaritada ochishingiz mumkin. Kulrang nuqta — joylashuv eskirgan yoki ish vaqti tugagan.</div></div>';
 }
+function yandexOch(lat, lon) { var u = 'https://yandex.uz/maps/?pt=' + lon + ',' + lat + '&z=17&l=map'; try { TG.openLink(u); } catch (e) { window.open(u, '_blank'); } }
 function daqMatn(m) { return m < 60 ? m + ' daqiqa oldin' : Math.floor(m / 60) + ' soat oldin'; }
 function leafletYukla(cb) {
   if (window.L) return cb();
@@ -421,13 +430,14 @@ function leafletYukla(cb) {
 function xaritaChiz(geo) {
   leafletYukla(function () {
     var el = $('xarita'); if (!el) return;
-    XARITA = L.map(el, { zoomControl: true, attributionControl: true }).setView([41.3111, 69.2797], 11);
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap, &copy; CARTO' }).addTo(XARITA);
+    XARITA = L.map(el, { crs: L.CRS.EPSG3395, zoomControl: true, attributionControl: true }).setView([41.3111, 69.2797], 11);
+    L.tileLayer('https://core-renderer-tiles.maps.yandex.net/tiles?l=map&x={x}&y={y}&z={z}&scale=' + (window.devicePixelRatio > 1 ? 2 : 1) + '&lang=ru_RU', { maxZoom: 19, tileSize: 256, attribution: '&copy; Яндекс' }).addTo(XARITA);
+    XARITA.attributionControl.setPrefix(false);
     MARKER = {};
     var nuqtalar = [];
     geo.forEach(function (g) {
       var ic = L.divIcon({ className: '', html: '<div class="mk' + (g.faol ? '' : ' off') + '" style="background:' + rang(g.ism) + '">' + esc(bosh(g.ism).toUpperCase()) + '</div>', iconSize: [34, 34], iconAnchor: [17, 17] });
-      MARKER[g.ism] = L.marker([g.lat, g.lon], { icon: ic }).addTo(XARITA).bindPopup('<b>' + esc(g.ism) + '</b><br>' + esc(g.vaqt) + (g.daq > 0 ? ', ' + daqMatn(g.daq) : '') + (g.faol ? '' : '<br>Joylashuv o\'chgan'));
+      MARKER[g.ism] = L.marker([g.lat, g.lon], { icon: ic }).addTo(XARITA).bindPopup('<b>' + esc(g.ism) + '</b><br>' + esc(g.vaqt) + (g.daq > 0 ? ', ' + daqMatn(g.daq) : '') + (g.faol ? '' : '<br>Joylashuv o\'chgan') + '<br><a href="#" onclick="yandexOch(' + g.lat + ',' + g.lon + ');return false">Yandex Xaritada ochish</a>');
       nuqtalar.push([g.lat, g.lon]);
     });
     if (nuqtalar.length === 1) XARITA.setView(nuqtalar[0], 15);
@@ -435,6 +445,58 @@ function xaritaChiz(geo) {
     document.querySelectorAll('[data-g]').forEach(function (b) {
       b.addEventListener('click', function () { var m = MARKER[b.getAttribute('data-g')]; if (!m) return; sezgi('tanlov'); window.scrollTo({ top: 0, behavior: 'smooth' }); XARITA.setView(m.getLatLng(), 16); m.openPopup(); });
     });
+  });
+}
+
+/* ---------- TUGMA ORQALI JOYLASHUV (Zoom / tasdiq) ---------- */
+function joyEkran(pin, t, m, tugmalar) {
+  asosiy(null);
+  $('app').innerHTML = '<div class="bos"><div class="pin' + (pin === 'kut' ? '' : ' ' + pin) + '">' + (pin === 'ok' ? '✓' : (pin === 'xato' ? '!' : '📍')) + '</div><h2>' + esc(t) + '</h2><p>' + esc(m) + '</p>' + (tugmalar || '') + '</div>';
+}
+function joyOl(cb) {
+  var LM = TG && TG.LocationManager;
+  function brauzer() {
+    if (!navigator.geolocation) return cb({ xabar: 'Telefoningiz joylashuvni bermadi.' });
+    navigator.geolocation.getCurrentPosition(function (p) { cb(null, { lat: p.coords.latitude, lon: p.coords.longitude, aniq: p.coords.accuracy }); },
+      function (e) { cb({ rad: e.code === 1, xabar: e.code === 1 ? 'Joylashuvga ruxsat berilmadi.' : 'Joylashuvni aniqlab bo\'lmadi. GPS yoqilganini tekshiring.' }); },
+      { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+  }
+  if (LM && TG.isVersionAtLeast && TG.isVersionAtLeast('8.0')) {
+    LM.init(function () {
+      if (!LM.isLocationAvailable) return brauzer();
+      LM.getLocation(function (d) {
+        if (!d) return cb({ rad: true, sozlama: LM.isAccessRequested && !LM.isAccessGranted, xabar: 'Joylashuvga ruxsat berilmadi.' });
+        cb(null, { lat: d.latitude, lon: d.longitude, aniq: d.horizontal_accuracy });
+      });
+    });
+  } else brauzer();
+}
+function joyRejim(rejim) {
+  joyEkran('kut', 'Joylashuv aniqlanmoqda', 'Bir necha soniya kuting. Telefon so\'rasa, joylashuvga ruxsat bering.');
+  joyOl(function (x, p) {
+    if (x) {
+      var t = '<button class="btn" id="qayta">Qayta urinish</button>' + (x.sozlama ? '<button class="btn ikkinchi" id="sozl">Ruxsat berish (sozlamalar)</button>' : '');
+      joyEkran('xato', x.xabar || 'Joylashuv olinmadi', x.rad ? 'Davom etish uchun Telegram\'ga joylashuvdan foydalanishga ruxsat bering, keyin qayta urining.' : 'Telefonda joylashuv (GPS) yoqilganini tekshiring va qayta urining.', t);
+      sezgi('error');
+      $('qayta').addEventListener('click', function () { joyRejim(rejim); });
+      if ($('sozl')) $('sozl').addEventListener('click', function () { try { TG.LocationManager.openSettings(); } catch (e) {} });
+      return;
+    }
+    joyEkran('kut', 'Yuborilmoqda', 'Joylashuvingiz rahbarga yuborilmoqda…');
+    api('ilovaJoy', [INIT, { rejim: rejim, lat: p.lat, lon: p.lon, aniq: p.aniq }]).then(function (r) {
+      if (!r || !r.ok) { joyEkran('xato', 'Yuborib bo\'lmadi', (r && r.xabar) || 'Qayta urinib ko\'ring.', '<button class="btn" id="qayta">Qayta urinish</button>'); $('qayta').addEventListener('click', function () { joyRejim(rejim); }); return; }
+      sezgi('success');
+      if (rejim === 'zoom' && r.url) {
+        joyEkran('ok', 'Joylashuv yuborildi', r.vaqt + ' da qabul qilindi. Zoom ochilmoqda — ochilmasa, tugmani bosing.', '<button class="btn" id="zoom">🎥 Zoomni ochish</button>');
+        var och = function () { try { TG.openLink(r.url); } catch (e) { location.href = r.url; } };
+        $('zoom').addEventListener('click', och);
+        setTimeout(och, 600);
+      } else {
+        joyEkran('ok', 'Joylashuv qabul qilindi', r.vaqt + (r.xabar ? '. ' + r.xabar : '. Rahmat!'), '<button class="btn" id="yop">Yopish</button>');
+        $('yop').addEventListener('click', function () { try { TG.close(); } catch (e) {} });
+        setTimeout(function () { try { TG.close(); } catch (e) {} }, 2500);
+      }
+    }).catch(function (e) { joyEkran('xato', 'Yuborib bo\'lmadi', e.message, '<button class="btn" id="qayta">Qayta urinish</button>'); $('qayta').addEventListener('click', function () { joyRejim(rejim); }); });
   });
 }
 
