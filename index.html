@@ -162,6 +162,29 @@ button.it { width: 100%; border: 0; background: transparent; text-align: left; c
 .tsh .u span { color: var(--hint); font-size: 13px; white-space: nowrap; }
 .tsh small { display: block; color: var(--hint); font-size: 13px; margin-top: 2px; }
 .kunsar { padding: 8px 16px 4px; font-size: 12.5px; color: var(--hint); background: var(--fld); }
+/* ---------- Interaktivlik ---------- */
+button, .day, .type, .it, .chip, .nuqta, .tsh { transition: transform .12s ease, background-color .2s, color .2s, border-color .2s, box-shadow .2s; }
+button:active:not(:disabled), .day:active, .type:active, .it:active, .nuqta:active { transform: scale(.96); }
+.btn:active:not(:disabled) { transform: scale(.98); filter: brightness(.95); }
+.seg { position: relative; }
+.seg .ind { position: absolute; top: 3px; bottom: 3px; left: 0; border-radius: var(--r-sm); background: var(--card); box-shadow: 0 1px 3px rgba(0,0,0,.12); transition: transform .32s cubic-bezier(.3,1.3,.5,1), width .32s cubic-bezier(.3,1.3,.5,1); z-index: 0; }
+.seg.ind-bor button.on { background: transparent; box-shadow: none; }
+.seg button { position: relative; z-index: 1; }
+.kir { animation: kir .38s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes kir { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.chap { animation: chap .3s cubic-bezier(.2,.8,.2,1) both; } .ong { animation: ong .3s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes chap { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+@keyframes ong { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: none; } }
+.odamlar i { transform-origin: bottom; animation: osish .5s cubic-bezier(.2,.9,.3,1.2) both; }
+@keyframes osish { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+.sana .kun.pop { animation: pop .35s cubic-bezier(.3,1.5,.5,1); }
+@keyframes pop { 0% { transform: scale(.7); opacity: .3; } 100% { transform: scale(1); opacity: 1; } }
+.type.on { animation: tanla .3s cubic-bezier(.3,1.6,.5,1); }
+@keyframes tanla { 0% { transform: scale(.92); } 100% { transform: scale(1); } }
+.day.on { box-shadow: 0 4px 12px rgba(36,129,204,.35); }
+.fld { transition: background-color .2s; } .fld:focus-within { background: var(--fld); }
+.ibtn:active svg { transform: rotate(-90deg); transition: transform .2s; }
+.days { scroll-snap-type: x proximity; } .day { scroll-snap-align: center; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
 </head>
@@ -190,6 +213,50 @@ function norm(s) { return String(s || '').toLowerCase().replace(/[ʻʼ'‘’\x6
 function val(id) { var e = $(id); return e ? e.value.trim() : ''; }
 function sezgi(t) { try { if (t === 'tanlov') TG.HapticFeedback.selectionChanged(); else TG.HapticFeedback.notificationOccurred(t); } catch (e) {} }
 function toast(m) { var t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(t._t); t._t = setTimeout(function () { t.classList.remove('show'); }, 2800); }
+/* ---------- Interaktivlik: ko'rsatkich, raqamlar, kirish, surish ---------- */
+var KAM_HARAKAT = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches, YON = 0;
+function segInd() {
+  document.querySelectorAll('.seg').forEach(function (s) {
+    var on = s.querySelector('button.on'); if (!on) return;
+    var ind = s.querySelector('.ind');
+    if (!ind) { ind = document.createElement('span'); ind.className = 'ind'; s.insertBefore(ind, s.firstChild); s.classList.add('ind-bor'); ind.style.transition = 'none'; var o = s.getAttribute('data-oldin'); if (o) { ind.style.width = o.split(',')[1] + 'px'; ind.style.transform = 'translateX(' + o.split(',')[0] + 'px)'; } void ind.offsetWidth; ind.style.transition = ''; }
+    ind.style.width = on.offsetWidth + 'px'; ind.style.transform = 'translateX(' + on.offsetLeft + 'px)';
+  });
+}
+var SEG_OLDIN = {};
+document.addEventListener('pointerdown', function (e) { var s = e.target.closest('.seg'); if (!s) return; var on = s.querySelector('button.on'); if (on) SEG_OLDIN[s.id || 'tab'] = on.offsetLeft + ',' + on.offsetWidth; }, true);
+function sanash(el) {
+  var m = /^(\d+)(\/(\d+))?$/.exec(el.textContent.trim()); if (!m || el.dataset.s) return; el.dataset.s = 1;
+  if (KAM_HARAKAT) return;
+  var a = +m[1], b = m[3], t0 = performance.now(), dur = 600;
+  (function q(t) { var k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = Math.round(a * e) + (b ? '/' + b : ''); if (k < 1) requestAnimationFrame(q); })(t0);
+}
+function jonlantir() {
+  document.querySelectorAll('.seg').forEach(function (s) { var o = SEG_OLDIN[s.id || 'tab']; if (o) s.setAttribute('data-oldin', o); });
+  segInd();
+  document.querySelectorAll('.son b, .stats b').forEach(sanash);
+  if (KAM_HARAKAT) return;
+  var bloklar = document.querySelectorAll('#app > .blk:not([data-k]), #bolim > .blk:not([data-k]), #bolim > .stats:not([data-k]), #tnat > *:not([data-k]), #tsh > .blk:not([data-k]), #tarix > .card:not([data-k])');
+  bloklar.forEach(function (b, i) { b.setAttribute('data-k', 1); b.classList.add(YON > 0 ? 'chap' : (YON < 0 ? 'ong' : 'kir')); b.style.animationDelay = Math.min(i, 6) * 45 + 'ms'; });
+  document.querySelectorAll('.odamlar i').forEach(function (x, i) { if (!x.dataset.k) { x.dataset.k = 1; x.style.animationDelay = i * 25 + 'ms'; } });
+  YON = 0;
+}
+new MutationObserver(function () { clearTimeout(jonlantir._t); jonlantir._t = setTimeout(jonlantir, 0); }).observe(document.getElementById('app') || document.body, { childList: true, subtree: true });
+window.addEventListener('resize', segInd);
+// Barmoq bilan surib bo'lim almashtirish
+(function () {
+  var x0 = null, y0 = 0, nishon = null;
+  document.addEventListener('touchstart', function (e) { var t = e.target; if (t.closest('.xarita, .days, .chips, input, textarea, .sug')) { x0 = null; return; } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; nishon = t; }, { passive: true });
+  document.addEventListener('touchend', function (e) {
+    if (x0 === null) return; var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+    if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8) return;
+    var s = document.querySelector('#app > .seg') ; if (!s) return;
+    var bl = [].slice.call(s.querySelectorAll('button')), i = bl.indexOf(s.querySelector('button.on')), j = i + (dx < 0 ? 1 : -1);
+    if (i < 0 || j < 0 || j >= bl.length) return;
+    SEG_OLDIN[s.id || 'tab'] = bl[i].offsetLeft + ',' + bl[i].offsetWidth; YON = dx < 0 ? 1 : -1; bl[j].click();
+  }, { passive: true });
+  document.addEventListener('click', function (e) { var b = e.target.closest('#app > .seg button'); if (!b || YON) return; var s = b.parentNode, bl = [].slice.call(s.querySelectorAll('button')); YON = bl.indexOf(b) > bl.indexOf(s.querySelector('button.on')) ? 1 : -1; }, true);
+})();
 var IKON_YANGILA = '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 4v5h-5"/></svg>';
 
 /* ---------- Server bilan aloqa ---------- */
@@ -284,7 +351,8 @@ function tashkilotBolim(d) {
     var c = e.target.closest('.day'); if (!c) return;
     TANLANGAN = c.getAttribute('data-k'); sezgi('tanlov');
     Array.prototype.forEach.call(this.children, function (x) { x.classList.toggle('on', x === c); });
-    kunKor();
+    kunKor._b = 1; kunKor(); kunKor._b = 0;
+    try { c.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); } catch (e) {}
   });
   var nomi = $('nomi'), sug = $('sug');
   nomi.addEventListener('input', function () {
@@ -317,7 +385,7 @@ function kunKor() {
   var k = DATA.kunlar.find(function (x) { return x.kalit === TANLANGAN; });
   if (!k) return;
   var s = sana(k.kalit);
-  $('sanaKatta').innerHTML = '<div class="kun">' + s.getDate() + '</div><div class="yoz"><b>' + HAFTA[s.getDay()] + '</b><span>' + OYLAR[s.getMonth()] + ' ' + s.getFullYear() + (k.kalit === DATA.bugun ? ', bugun' : (k.kalit === DATA.keyingi ? ', keyingi ish kuni' : '')) + '</span></div>';
+  $('sanaKatta').innerHTML = '<div class="kun' + (kunKor._b ? ' pop' : '') + '">' + s.getDate() + '</div><div class="yoz"><b>' + HAFTA[s.getDay()] + '</b><span>' + OYLAR[s.getMonth()] + ' ' + s.getFullYear() + (k.kalit === DATA.bugun ? ', bugun' : (k.kalit === DATA.keyingi ? ', keyingi ish kuni' : '')) + '</span></div>';
   $('joriy').innerHTML = k.joriy ? '<div class="bor">Bu kunga yozilgan: <b>' + esc(k.joriy) + '</b>. Yangisi ostiga qo\'shiladi.</div>' : '';
 }
 
