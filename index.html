@@ -610,6 +610,7 @@ function joyRejim(rejim) {
       var t = '<button class="btn" id="qayta">Qayta urinish</button>' + (x.sozlama ? '<button class="btn ikkinchi" id="sozl">Ruxsat berish (sozlamalar)</button>' : '');
       joyEkran('xato', x.xabar || 'Joylashuv olinmadi', x.rad ? 'Davom etish uchun Telegram\'ga joylashuvdan foydalanishga ruxsat bering, keyin qayta urining.' : 'Telefonda joylashuv (GPS) yoqilganini tekshiring va qayta urining.', t);
       sezgi('error');
+      try { api('ilovaJoy', [INIT, { rejim: rejim, xato: x.xabar || 'joylashuv olinmadi', platform: (TG && TG.platform) || 'nomalum' }]).catch(function () {}); } catch (e) {}
       $('qayta').addEventListener('click', function () { joyRejim(rejim); });
       if ($('sozl')) $('sozl').addEventListener('click', function () { try { TG.LocationManager.openSettings(); } catch (e) {} });
       return;
