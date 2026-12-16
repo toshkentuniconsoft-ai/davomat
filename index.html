@@ -156,6 +156,35 @@ button.it { width: 100%; border: 0; background: transparent; text-align: left; c
 body.dock-bor .wrap { padding-bottom: calc(132px + env(safe-area-inset-bottom)); }
 body.dock-bor .toast { bottom: calc(120px + env(safe-area-inset-bottom)); }
 @media (prefers-reduced-motion: reduce) { .dock .ik { transition: none; } }
+/* Murojaat tafsiloti (pastdan chiqadigan oyna) */
+.mrj-it { cursor: pointer; }
+.mrj-it:active { background: var(--fld); }
+.mrj-it .chev { width: 8px; height: 8px; border-right: 2px solid var(--hint); border-top: 2px solid var(--hint); transform: rotate(45deg); margin-left: 4px; flex: none; opacity: .6; }
+.ms-fon { position: fixed; inset: 0; z-index: 40; display: flex; align-items: flex-end; justify-content: center; background: rgba(0,0,0,0); transition: background .25s; }
+.ms-fon.och { background: rgba(0,0,0,.45); }
+.ms { width: 100%; max-width: 560px; max-height: 92vh; overflow-y: auto; -webkit-overflow-scrolling: touch; background: var(--bg); border-radius: 22px 22px 0 0; padding: 8px 14px calc(26px + env(safe-area-inset-bottom)); transform: translateY(100%); transition: transform .32s cubic-bezier(.2,.9,.3,1); }
+.ms-fon.och .ms { transform: none; }
+.ms-tut { width: 38px; height: 5px; border-radius: 3px; background: var(--hint); opacity: .35; margin: 0 auto 12px; }
+.ms-bosh { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+.ms-bosh > div { flex: 1; min-width: 0; }
+.ms-bosh h2 { margin: 0; font-size: 22px; font-weight: 700; }
+.ms-bosh p { margin: 2px 0 0; color: var(--hint); font-size: 13px; }
+.ms .it small { display: block; color: var(--hint); font-size: 12.5px; margin-bottom: 2px; }
+.ms .it a { color: var(--acc); text-decoration: none; }
+.ms .it .tx div { white-space: normal; overflow: visible; text-overflow: clip; word-break: break-word; }
+.ms .it .tx .tavsif { white-space: pre-wrap; }
+.ms-izoh { margin: -4px 0 12px; padding: 10px 12px; border-radius: var(--r-md); background: rgba(228,138,31,.14); color: var(--tx); font-size: 13.5px; }
+.ms-amal { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 18px; }
+.ms-amal button { border: 0; border-radius: var(--r-md); padding: 13px 8px; background: var(--card); color: var(--tx); font-family: inherit; font-size: 14.5px; font-weight: 600; cursor: pointer; }
+.ms-amal button.asosiy { grid-column: 1 / -1; background: var(--acc); color: var(--acctx); }
+.ms-amal button:disabled { opacity: .5; }
+.ms-amal button:active:not(:disabled) { transform: scale(.97); }
+.ms-forma { margin-bottom: 18px; }
+.ms-forma textarea { min-height: 96px; }
+.ms-xod { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.ms-xod button { border: 0; border-radius: 18px; padding: 8px 12px; background: var(--card); color: var(--tx); font-family: inherit; font-size: 14px; cursor: pointer; }
+.ms-xod button.on { background: var(--acc); color: var(--acctx); }
+@media (prefers-reduced-motion: reduce) { .ms, .ms-fon { transition: none; } }
 .tarix-bosh { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--sep); }
 .tarix-bosh b { flex: 1; font-size: 15px; }
 .mini { display: flex; padding: 2px; border-radius: 9px; background: var(--fld); }
@@ -736,9 +765,87 @@ function murojaatlarBolim() {
     h += '<div class="blk"><div class="cap">Holat bo\'yicha</div><div class="card">' + hl.map(function (k) { return '<div class="it"><span class="tx"><div>' + esc(k) + '</div></span><span class="pill ' + (k === 'Hal qilindi' ? 'p-ok' : (k === 'Kurator tayinlanmagan' || k === 'Qayta ochildi' ? 'p-bad' : 'p-warn')) + '">' + r.holat[k] + '</span></div>'; }).join('') + '</div></div>';
     h += '<div class="blk"><div class="cap">Kuratorlar<span>' + r.kuratorlar.length + '</span></div><div class="card">' + r.kuratorlar.map(function (k) { return '<div class="it">' + ava(k.ism) + '<span class="tx"><div>' + esc(k.ism) + '</div><small>Hal qilgan: ' + k.yopiq + (k.ortacha != null ? ', o\'rtacha ' + soatMatn(k.ortacha) : '') + '</small></span>' + (k.ochiq ? '<span class="pill p-warn">' + k.ochiq + ' ochiq</span>' : '<span class="pill p-ok">0 ochiq</span>') + '</div>'; }).join('') + '</div></div>';
     h += '<div class="blk"><div class="cap">Ochiq murojaatlar<span>' + r.ochiqSoni + '</span></div><div class="card">';
-    h += r.ochiq.length ? r.ochiq.map(function (m) { return '<div class="it"><span class="tx"><div>№' + m.n + ' ' + esc(m.tashkilot) + '</div><small>' + esc(m.kurator) + ', ' + esc(m.holat) + '</small></span><span class="pill ' + (m.soat != null && m.soat >= 24 ? 'p-bad' : 'p-warn') + '">' + soatMatn(m.soat) + '</span></div>'; }).join('') : '<div class="bosh">Ochiq murojaat yo\'q.</div>';
+    h += r.ochiq.length ? r.ochiq.map(function (m) { return '<div class="it mrj-it" role="button" tabindex="0" data-n="' + m.n + '"><span class="tx"><div>№' + m.n + ' ' + esc(m.tashkilot) + '</div><small>' + esc(m.kurator) + ', ' + esc(m.holat) + '</small></span><span class="pill ' + (m.soat != null && m.soat >= 24 ? 'p-bad' : 'p-warn') + '">' + soatMatn(m.soat) + '</span><span class="chev"></span></div>'; }).join('') : '<div class="bosh">Ochiq murojaat yo\'q.</div>';
     el.innerHTML = h + '</div>' + (r.ochiqSoni > r.ochiq.length ? '<div class="izoh">Eng eski ' + r.ochiq.length + ' tasi ko\'rsatildi.</div>' : '<div class="izoh">Vaqt — murojaat kelganidan beri o\'tgan vaqt. Qizil — bir kundan oshgan.</div>') + '</div>';
+    el.onclick = function (e) { var it = e.target.closest('[data-n]'); if (it) { sezgi('tanlov'); murojaatOch(+it.getAttribute('data-n')); } };
+    el.onkeydown = function (e) { var it = e.target.closest('[data-n]'); if (it && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); murojaatOch(+it.getAttribute('data-n')); } };
   }).catch(function (e) { el.innerHTML = '<div class="bosh">' + esc(e.message) + '</div>'; });
+}
+
+/* ---------- Murojaat tafsiloti va rahbar amallari ---------- */
+var MS = null, MS_FORMA = '';
+function murojaatOch(n) {
+  msYop(true);
+  var o = document.createElement('div'); o.className = 'ms-fon';
+  o.innerHTML = '<div class="ms" role="dialog" aria-modal="true" aria-label="Murojaat №' + n + '"><div class="ms-tut"></div><div id="msich"><div class="bosh">Yuklanmoqda…</div></div></div>';
+  document.body.appendChild(o); void o.offsetWidth; o.classList.add('och');
+  o.addEventListener('click', function (e) { if (e.target === o) msYop(); });
+  try { TG.BackButton.onClick(msYop); TG.BackButton.show(); } catch (e) {}
+  MS = null; MS_FORMA = '';
+  api('ilovaMurojaat', [INIT, { n: n }]).then(msChiz).catch(function (e) { var x = $('msich'); if (x) x.innerHTML = '<div class="bosh">' + esc(e.message) + '</div>'; });
+}
+function msYop(darhol) {
+  var o = document.querySelector('.ms-fon'); if (!o) return;
+  try { TG.BackButton.offClick(msYop); TG.BackButton.hide(); } catch (e) {}
+  if (darhol === true || KAM_HARAKAT) { o.remove(); return; }
+  o.classList.remove('och'); setTimeout(function () { o.remove(); }, 280);
+}
+var YON_NOMI = { murojaatchiga: 'Murojaatchiga', kuratorga: 'Kuratorga', pm: 'PM guruhiga', holat: 'Murojaatchiga (holat)' };
+function msChiz(m) {
+  MS = m; var x = $('msich'); if (!x) return;
+  var q = function (k, v) { return v ? '<div class="it"><span class="tx"><small>' + k + '</small><div>' + v + '</div></span></div>' : ''; };
+  var hp = m.holat === 'Hal qilindi' ? 'p-ok' : (m.holat === 'Kurator tayinlanmagan' || m.holat === 'Qayta ochildi' ? 'p-bad' : 'p-warn');
+  var h = '<div class="ms-bosh"><div><h2>№' + m.n + '</h2><p>' + esc(m.sana) + '</p></div><span class="pill ' + hp + '">' + esc(m.holat) + '</span><button class="ibtn" id="msyop" aria-label="Yopish"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>';
+  var A = [];
+  if (m.holat === 'Tekshiruvda') A = [['ok', '✅ Tekshirdim — hal qilindi', 1], ['pq', '↩️ PM ga qaytarish'], ['yoz', '✍️ Murojaatchiga yozish']];
+  else if (m.holat === 'Dasturchida') A = [['yoz', '✍️ Murojaatchiga yozish'], ['ok', '✅ Hal qilindi']];
+  else if (m.holat !== 'Hal qilindi') A = [['pm', '📨 PM ga yuborish', 1], ['yoz', '✍️ Murojaatchiga yozish'], ['ok', '✅ Hal qilindi'], ['tayin', '👥 Boshqa xodimga']];
+  if (/^(Yangi|Kurator tayinlanmagan|Qayta ochildi)$/.test(m.holat)) h += '<div class="ms-izoh">Kurator' + (m.kurator ? ' (' + esc(m.kurator) + ')' : '') + ' hali harakat qilmagan. Siz uning o\'rniga amal bajarishingiz mumkin.</div>';
+  else if (m.holat === 'Tekshiruvda') h += '<div class="ms-izoh">PM hal qildi, kurator hali tekshirmagan.</div>';
+  if (A.length) h += '<div class="ms-amal">' + A.map(function (a) { return '<button data-a="' + a[0] + '"' + (a[2] ? ' class="asosiy"' : '') + '>' + a[1] + '</button>'; }).join('') + '</div>';
+  else h += '<div class="ms-izoh" style="background:rgba(31,157,85,.14)">Murojaat yopilgan' + (m.yopil ? ': ' + esc(m.yopil) : '') + '.</div>';
+  h += '<div id="msforma"></div>';
+  h += '<div class="blk"><div class="cap">Murojaatchi</div><div class="card">' + q('Tashkilot', esc(m.tashkilot) + (m.inn ? ' <span style="color:var(--hint)">INN ' + esc(m.inn) + '</span>' : '')) + q('F.I.Sh.', esc(m.fish)) +
+    q('Telefon', m.tel ? '<a href="tel:' + esc(m.tel.replace(/[^\d+]/g, '')) + '">' + esc(m.tel) + '</a>' : '') + q('Telegram', m.username ? '<a href="https://t.me/' + esc(m.username.replace(/^@/, '')) + '">' + esc(m.username) + '</a>' : '') + '</div></div>';
+  h += '<div class="blk"><div class="cap">Murojaat</div><div class="card">' + q('Turi', esc(m.tur)) + q('Kurator', esc(m.kurator || 'Tayinlanmagan')) +
+    '<div class="it"><span class="tx"><small>Tavsif</small><div class="tavsif">' + esc(m.tavsif) + '</div></span></div>' +
+    q('Ilovalar', m.ilova ? m.ilova + ' ta — kuratorga Telegram orqali yuborilgan' : '') + q('Oxirgi javob', m.javob ? esc(m.javob) + (m.jvaqt ? ' <span style="color:var(--hint)">(' + esc(m.jvaqt) + ')</span>' : '') : '') +
+    q('PM ga yuborilgan', m.pm && m.pm.t ? esc(m.pm.t) + (m.pm.kim ? ', ' + esc(m.pm.kim) : '') : '') + '</div></div>';
+  if (m.tarix && m.tarix.length) h += '<div class="blk"><div class="cap">Yozishmalar tarixi<span>' + m.tarix.length + '</span></div><div class="card">' + m.tarix.slice().reverse().map(function (t) { return '<div class="it"><span class="tx"><small>' + esc(t.vaqt) + ' — ' + esc(YON_NOMI[t.yon] || t.yon) + '</small><div class="tavsif">' + esc(t.matn) + '</div></span></div>'; }).join('') + '</div></div>';
+  x.innerHTML = h;
+  $('msyop').onclick = function () { msYop(); };
+  x.querySelectorAll('[data-a]').forEach(function (b) { b.onclick = function () { msAmalBos(b.getAttribute('data-a')); }; });
+  if (MS_FORMA) msForma(MS_FORMA);
+}
+function tasdiqla(matn, cb) { try { TG.showConfirm(matn, function (ok) { if (ok) cb(); }); } catch (e) { if (window.confirm(matn)) cb(); } }
+function msAmalBos(a) {
+  sezgi('tanlov');
+  if (a === 'yoz' || a === 'tayin') { msForma(MS_FORMA === a ? '' : a); return; }
+  var savol = { pm: '№' + MS.n + ' murojaatini PM guruhiga yuboraymi? Murojaatchiga «dasturchilarga berildi» xabari boradi.', ok: '№' + MS.n + ' murojaatini hal qilindi deb belgilaymi? Murojaatchiga xabar boradi.', pq: '№' + MS.n + ' murojaatini PM guruhiga qaytaraymi?' }[a];
+  tasdiqla(savol, function () { msBajar({ amal: a }); });
+}
+function msForma(tur) {
+  MS_FORMA = tur; var f = $('msforma'); if (!f) return;
+  if (!tur) { f.innerHTML = ''; return; }
+  if (tur === 'yoz') {
+    f.innerHTML = '<div class="ms-forma"><label class="fld"><small>Murojaatchiga javob</small><textarea id="msmatn" rows="4" placeholder="Javob matni…"></textarea></label><button class="btn" id="msyubor" style="margin-top:8px">Yuborish</button></div>';
+    $('msyubor').onclick = function () { var t = $('msmatn').value.trim(); if (t.length < 2) { toast('Javob matnini yozing.'); return; } msBajar({ amal: 'yoz', matn: t }); };
+    setTimeout(function () { var t = $('msmatn'); if (t) t.focus(); }, 50);
+  } else {
+    f.innerHTML = '<div class="ms-forma"><div class="cap">Kimga o\'tkazamiz?</div><div class="ms-xod">' + MS.xodimlar.map(function (x) { return '<button data-x="' + esc(x.id) + '">' + esc(x.ism) + '</button>'; }).join('') + '</div></div>';
+    f.querySelectorAll('[data-x]').forEach(function (b) { b.onclick = function () { var nom = b.textContent; tasdiqla('№' + MS.n + ' murojaatini ' + nom + 'ga o\'tkazaymi?', function () { msBajar({ amal: 'tayin', xodim: b.getAttribute('data-x') }); }); }; });
+  }
+}
+function msBajar(f) {
+  var x = $('msich'); if (!x || !MS) return;
+  x.querySelectorAll('button').forEach(function (b) { if (b.id !== 'msyop') b.disabled = true; });
+  f.n = MS.n;
+  api('ilovaMurojaatAmal', [INIT, f]).then(function (r) {
+    sezgi('success'); MS_FORMA = '';
+    toast({ pm: 'PM guruhiga yuborildi.', ok: 'Hal qilindi, murojaatchiga xabar ketdi.', pq: 'PM guruhiga qaytarildi.', tayin: 'Murojaat boshqa xodimga o\'tkazildi.', yoz: 'Javob murojaatchiga yuborildi.' }[f.amal]);
+    if (r.murojaat) msChiz(r.murojaat);
+    if (PTAB === 'm') murojaatlarBolim();
+  }).catch(function (e) { sezgi('error'); toast(e.message); x.querySelectorAll('button').forEach(function (b) { b.disabled = false; }); });
 }
 
 function royxat(sarlavha, l, pill, qisqa) {
