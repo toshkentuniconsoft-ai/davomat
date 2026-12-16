@@ -138,6 +138,24 @@ button.it { width: 100%; border: 0; background: transparent; text-align: left; c
 .mk.off { background: #9aa0a8 !important; }
 .leaflet-popup-content { font-family: "Onest", sans-serif; font-size: 14px; margin: 10px 12px; }
 .seg + .seg { margin-top: -8px; }
+/* Pastki dock (rahbar paneli) */
+.dock { position: fixed; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 20; width: min(420px, calc(100% - 24px)); display: flex; justify-content: space-around; padding: 11px 6px 7px; border-radius: 28px; background: var(--card); background: color-mix(in srgb, var(--card) 74%, transparent); -webkit-backdrop-filter: blur(22px) saturate(1.6); backdrop-filter: blur(22px) saturate(1.6); border: 1px solid rgba(128,128,128,.2); box-shadow: 0 10px 30px rgba(0,0,0,.22); }
+.dock button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; border: 0; background: none; padding: 0; color: var(--hint); font-family: inherit; font-size: 11.5px; font-weight: 500; line-height: 1.1; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.dock .ik { position: relative; width: 52px; height: 52px; border-radius: 15px; display: grid; place-items: center; box-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 3px 8px rgba(0,0,0,.18); transition: transform .28s cubic-bezier(.3,1.4,.5,1); }
+.dock .ik svg { width: 27px; height: 27px; stroke: #fff; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.dock button:active .ik { transform: scale(.88); }
+.dock button.on { color: var(--tx); font-weight: 600; }
+.dock button.on .ik { transform: translateY(-3px); }
+.dock button:focus-visible { outline: none; }
+.dock button:focus-visible .ik { outline: 2px solid var(--tx); outline-offset: 3px; }
+.dock .nq { width: 4px; height: 4px; border-radius: 50%; margin-top: -1px; background: transparent; transition: background .2s; }
+.dock button.on .nq { background: var(--tx); }
+.dock .bj { position: absolute; top: -6px; right: -8px; min-width: 22px; height: 22px; padding: 0 6px; box-sizing: border-box; border-radius: 11px; border: 2px solid var(--bg); background: #FF3B30; color: #fff; font-size: 12px; font-weight: 700; line-height: 18px; text-align: center; }
+.dock .bj.neytral { background: #0A84FF; }
+.i-d { background: linear-gradient(160deg, #3ED46A, #23913F); } .i-t { background: linear-gradient(160deg, #FFAE34, #F06A00); } .i-x { background: linear-gradient(160deg, #3D9BFF, #0062E0); } .i-m { background: linear-gradient(160deg, #C877F5, #8540B5); }
+body.dock-bor .wrap { padding-bottom: calc(132px + env(safe-area-inset-bottom)); }
+body.dock-bor .toast { bottom: calc(120px + env(safe-area-inset-bottom)); }
+@media (prefers-reduced-motion: reduce) { .dock .ik { transition: none; } }
 .tarix-bosh { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--sep); }
 .tarix-bosh b { flex: 1; font-size: 15px; }
 .mini { display: flex; padding: 2px; border-radius: 9px; background: var(--fld); }
@@ -250,12 +268,12 @@ window.addEventListener('resize', segInd);
   document.addEventListener('touchend', function (e) {
     if (x0 === null) return; var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
     if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8) return;
-    var s = document.querySelector('#app > .seg') ; if (!s) return;
+    var s = document.querySelector('#ptab') || document.querySelector('#app > .seg'); if (!s) return;
     var bl = [].slice.call(s.querySelectorAll('button')), i = bl.indexOf(s.querySelector('button.on')), j = i + (dx < 0 ? 1 : -1);
     if (i < 0 || j < 0 || j >= bl.length) return;
     SEG_OLDIN[s.id || 'tab'] = bl[i].offsetLeft + ',' + bl[i].offsetWidth; YON = dx < 0 ? 1 : -1; bl[j].click();
   }, { passive: true });
-  document.addEventListener('click', function (e) { var b = e.target.closest('#app > .seg button'); if (!b || YON) return; var s = b.parentNode, bl = [].slice.call(s.querySelectorAll('button')); YON = bl.indexOf(b) > bl.indexOf(s.querySelector('button.on')) ? 1 : -1; }, true);
+  document.addEventListener('click', function (e) { var b = e.target.closest('#app > .seg button, #ptab button'); if (!b || YON) return; var s = b.parentNode, bl = [].slice.call(s.querySelectorAll('button')); YON = bl.indexOf(b) > bl.indexOf(s.querySelector('button.on')) ? 1 : -1; }, true);
 })();
 var IKON_YANGILA = '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 4v5h-5"/></svg>';
 
@@ -463,7 +481,12 @@ function panel(d) {
   if (PKUN >= d.kunlar.length) PKUN = 0;
   var geo = d.geo || [], faol = geo.filter(function (g) { return g.faol; }).length;
   var h = '<div class="top"><div><h1>Davomat</h1><p>Yangilandi: ' + esc(d.vaqt) + '</p></div><button class="ibtn" id="yangila" aria-label="Yangilash">' + IKON_YANGILA + '</button></div>';
-  h += '<div class="seg" id="ptab"><button data-x="d" class="' + (PTAB === 'd' ? 'on' : '') + '">Davomat</button><button data-x="t" class="' + (PTAB === 't' ? 'on' : '') + '">Tashriflar</button><button data-x="x" class="' + (PTAB === 'x' ? 'on' : '') + '">Xarita' + (faol ? ' (' + faol + ')' : '') + '</button><button data-x="m" class="' + (PTAB === 'm' ? 'on' : '') + '">Murojaat</button></div>';
+  var yozmadi = d.kunlar[0] && d.kunlar[0].yozmagan ? d.kunlar[0].yozmagan.length : 0;
+  h += '<nav class="dock" id="ptab" aria-label="Bo\'limlar">' + DOCK.map(function (t) {
+    var bj = t[0] === 'd' ? (yozmadi ? '<span class="bj">' + yozmadi + '</span>' : '') : t[0] === 'x' ? (faol ? '<span class="bj neytral">' + faol + '</span>' : '') : t[0] === 'm' ? '<span class="bj" id="mrjbj"' + (MRJ_SON ? '' : ' hidden') + '>' + (MRJ_SON || '') + '</span>' : '';
+    return '<button data-x="' + t[0] + '" class="' + (PTAB === t[0] ? 'on' : '') + '"' + (PTAB === t[0] ? ' aria-current="page"' : '') + '><span class="ik i-' + t[0] + '">' + t[2] + bj + '</span>' + t[1] + '<span class="nq"></span></button>';
+  }).join('') + '</nav>';
+  document.body.classList.add('dock-bor');
   if (PTAB === 'x') { h += xaritaHtml(geo); }
   else if (PTAB === 't') { h += '<div id="tsh"></div>'; }
   else if (PTAB === 'm') { h += '<div id="mrj"><div class="bosh">Yuklanmoqda…</div></div>'; }
@@ -498,6 +521,7 @@ function panel(d) {
   if (PTAB === 'x') xaritaChiz(geo);
   if (PTAB === 't') tashriflarBolim();
   if (PTAB === 'm') murojaatlarBolim();
+  else if (MRJ_SON === null) { MRJ_SON = 0; api('ilovaMurojaatlar', [INIT]).then(function (r) { mrjBelgi(r.ochiqSoni); }).catch(function () {}); }
   $('yangila').addEventListener('click', function () {
     var b = this; b.classList.add('spin'); sezgi('tanlov');
     yukla().catch(function (e) { b.classList.remove('spin'); toast(e.message); });
@@ -692,10 +716,19 @@ function tashriflarYukla() {
 }
 
 /* ---------- MUROJAATLAR (Texnik yordam) ---------- */
+var MRJ_SON = null;
+var DOCK = [
+  ['d', 'Davomat', '<svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="16" rx="3"/><path d="M3.5 9.5h17M8 2.5v4M16 2.5v4M9 15l2.2 2.2L15.5 13"/></svg>'],
+  ['t', 'Tashriflar', '<svg viewBox="0 0 24 24"><path d="M5 21V5.5A2.5 2.5 0 0 1 7.5 3h6A2.5 2.5 0 0 1 16 5.5V21M16 10h1.5a2 2 0 0 1 2 2v9M3 21h18M8.5 7.5h4M8.5 11.5h4M8.5 15.5h4"/></svg>'],
+  ['x', 'Xarita', '<svg viewBox="0 0 24 24"><path d="M12 21s-6.5-5.8-6.5-11a6.5 6.5 0 0 1 13 0c0 5.2-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg>'],
+  ['m', 'Murojaat', '<svg viewBox="0 0 24 24"><path d="M20.5 12a8.5 8.5 0 0 1-12.3 7.6L3.5 20.5l1-4.4A8.5 8.5 0 1 1 20.5 12z"/><path d="M8.5 10.5h7M8.5 14h4.5"/></svg>']
+];
+function mrjBelgi(n) { MRJ_SON = n || 0; var b = $('mrjbj'); if (!b) return; b.textContent = MRJ_SON > 99 ? '99+' : MRJ_SON; b.hidden = !MRJ_SON; }
 function soatMatn(s) { if (s == null) return '—'; if (s < 1) return '1 soatdan kam'; if (s < 48) return Math.round(s) + ' soat'; return Math.round(s / 24) + ' kun'; }
 function murojaatlarBolim() {
   var el = $('mrj'); if (!el) return;
   api('ilovaMurojaatlar', [INIT]).then(function (r) {
+    mrjBelgi(r.ochiqSoni);
     var kart = function (son, nom) { return '<div class="card" style="padding:14px"><b style="font-size:26px;font-weight:800">' + son + '</b><div class="izoh" style="margin:2px 0 0">' + nom + '</div></div>'; };
     var h = '<div class="stats" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px">' + kart(r.ochiqSoni, 'ochiq murojaat') + kart(r.bugun, 'bugun kelgan') + kart(r.jami, 'jami') + kart(r.ortacha == null ? '—' : soatMatn(r.ortacha), 'o\'rtacha hal qilish') + '</div>';
     if (!r.jami) { el.innerHTML = h + '<div class="blk"><div class="card"><div class="bosh">Hozircha murojaat yo\'q. Tashkilotlar @Uniconsoft_texnik_yordam_bot orqali yozganda shu yerda ko\'rinadi.</div></div></div>'; return; }
