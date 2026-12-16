@@ -463,9 +463,10 @@ function panel(d) {
   if (PKUN >= d.kunlar.length) PKUN = 0;
   var geo = d.geo || [], faol = geo.filter(function (g) { return g.faol; }).length;
   var h = '<div class="top"><div><h1>Davomat</h1><p>Yangilandi: ' + esc(d.vaqt) + '</p></div><button class="ibtn" id="yangila" aria-label="Yangilash">' + IKON_YANGILA + '</button></div>';
-  h += '<div class="seg" id="ptab"><button data-x="d" class="' + (PTAB === 'd' ? 'on' : '') + '">Davomat</button><button data-x="t" class="' + (PTAB === 't' ? 'on' : '') + '">Tashriflar</button><button data-x="x" class="' + (PTAB === 'x' ? 'on' : '') + '">Xarita' + (faol ? ' (' + faol + ')' : '') + '</button></div>';
+  h += '<div class="seg" id="ptab"><button data-x="d" class="' + (PTAB === 'd' ? 'on' : '') + '">Davomat</button><button data-x="t" class="' + (PTAB === 't' ? 'on' : '') + '">Tashriflar</button><button data-x="x" class="' + (PTAB === 'x' ? 'on' : '') + '">Xarita' + (faol ? ' (' + faol + ')' : '') + '</button><button data-x="m" class="' + (PTAB === 'm' ? 'on' : '') + '">Murojaat</button></div>';
   if (PTAB === 'x') { h += xaritaHtml(geo); }
   else if (PTAB === 't') { h += '<div id="tsh"></div>'; }
+  else if (PTAB === 'm') { h += '<div id="mrj"><div class="bosh">Yuklanmoqda…</div></div>'; }
   else {
   if (d.kunlar.length > 1) {
     h += '<div class="seg" id="pkun">';
@@ -496,6 +497,7 @@ function panel(d) {
   $('ptab').addEventListener('click', function (e) { var b = e.target.closest('[data-x]'); if (!b || b.getAttribute('data-x') === PTAB) return; PTAB = b.getAttribute('data-x'); sezgi('tanlov'); panel(DATA); });
   if (PTAB === 'x') xaritaChiz(geo);
   if (PTAB === 't') tashriflarBolim();
+  if (PTAB === 'm') murojaatlarBolim();
   $('yangila').addEventListener('click', function () {
     var b = this; b.classList.add('spin'); sezgi('tanlov');
     yukla().catch(function (e) { b.classList.remove('spin'); toast(e.message); });
@@ -686,6 +688,23 @@ function tashriflarYukla() {
       h += '<div class="tsh"><div class="u"><b>' + esc(x.tashkilot) + '</b><span>' + esc(x.ism) + '</span></div><small>' + [x.inn ? 'INN ' + esc(x.inn) : '', x.masul ? esc(x.masul) : '', x.maqsad ? esc(x.maqsad) : ''].filter(Boolean).join(', ') + '</small></div>';
     });
     el.innerHTML = h + '</div>' + (r.jami > r.l.length ? '<div class="izoh">Birinchi ' + r.l.length + ' tasi ko\'rsatildi — hammasi Excel faylida.</div>' : '') + '</div>';
+  }).catch(function (e) { el.innerHTML = '<div class="bosh">' + esc(e.message) + '</div>'; });
+}
+
+/* ---------- MUROJAATLAR (Texnik yordam) ---------- */
+function soatMatn(s) { if (s == null) return '—'; if (s < 1) return '1 soatdan kam'; if (s < 48) return Math.round(s) + ' soat'; return Math.round(s / 24) + ' kun'; }
+function murojaatlarBolim() {
+  var el = $('mrj'); if (!el) return;
+  api('ilovaMurojaatlar', [INIT]).then(function (r) {
+    var kart = function (son, nom) { return '<div class="card" style="padding:14px"><b style="font-size:26px;font-weight:800">' + son + '</b><div class="izoh" style="margin:2px 0 0">' + nom + '</div></div>'; };
+    var h = '<div class="stats" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px">' + kart(r.ochiqSoni, 'ochiq murojaat') + kart(r.bugun, 'bugun kelgan') + kart(r.jami, 'jami') + kart(r.ortacha == null ? '—' : soatMatn(r.ortacha), 'o\'rtacha hal qilish') + '</div>';
+    if (!r.jami) { el.innerHTML = h + '<div class="blk"><div class="card"><div class="bosh">Hozircha murojaat yo\'q. Tashkilotlar @Uniconsoft_texnik_yordam_bot orqali yozganda shu yerda ko\'rinadi.</div></div></div>'; return; }
+    var hl = Object.keys(r.holat);
+    h += '<div class="blk"><div class="cap">Holat bo\'yicha</div><div class="card">' + hl.map(function (k) { return '<div class="it"><span class="tx"><div>' + esc(k) + '</div></span><span class="pill ' + (k === 'Hal qilindi' ? 'p-ok' : (k === 'Kurator tayinlanmagan' || k === 'Qayta ochildi' ? 'p-bad' : 'p-warn')) + '">' + r.holat[k] + '</span></div>'; }).join('') + '</div></div>';
+    h += '<div class="blk"><div class="cap">Kuratorlar<span>' + r.kuratorlar.length + '</span></div><div class="card">' + r.kuratorlar.map(function (k) { return '<div class="it">' + ava(k.ism) + '<span class="tx"><div>' + esc(k.ism) + '</div><small>Hal qilgan: ' + k.yopiq + (k.ortacha != null ? ', o\'rtacha ' + soatMatn(k.ortacha) : '') + '</small></span>' + (k.ochiq ? '<span class="pill p-warn">' + k.ochiq + ' ochiq</span>' : '<span class="pill p-ok">0 ochiq</span>') + '</div>'; }).join('') + '</div></div>';
+    h += '<div class="blk"><div class="cap">Ochiq murojaatlar<span>' + r.ochiqSoni + '</span></div><div class="card">';
+    h += r.ochiq.length ? r.ochiq.map(function (m) { return '<div class="it"><span class="tx"><div>№' + m.n + ' ' + esc(m.tashkilot) + '</div><small>' + esc(m.kurator) + ', ' + esc(m.holat) + '</small></span><span class="pill ' + (m.soat != null && m.soat >= 24 ? 'p-bad' : 'p-warn') + '">' + soatMatn(m.soat) + '</span></div>'; }).join('') : '<div class="bosh">Ochiq murojaat yo\'q.</div>';
+    el.innerHTML = h + '</div>' + (r.ochiqSoni > r.ochiq.length ? '<div class="izoh">Eng eski ' + r.ochiq.length + ' tasi ko\'rsatildi.</div>' : '<div class="izoh">Vaqt — murojaat kelganidan beri o\'tgan vaqt. Qizil — bir kundan oshgan.</div>') + '</div>';
   }).catch(function (e) { el.innerHTML = '<div class="bosh">' + esc(e.message) + '</div>'; });
 }
 
