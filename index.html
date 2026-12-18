@@ -706,22 +706,45 @@ function joyEkran(pin, t, m, tugmalar) {
   $('app').innerHTML = '<div class="bos"><div class="pin' + (pin === 'kut' ? '' : ' ' + pin) + '">' + (pin === 'ok' ? '✓' : (pin === 'xato' ? '!' : '📍')) + '</div><h2>' + esc(t) + '</h2><p>' + esc(m) + '</p>' + (tugmalar || '') + '</div>';
 }
 function joyOl(cb) {
-  var LM = TG && TG.LocationManager;
+  // 18.12: bitta o'lchov o'rniga 12 soniyagacha eng aniq nuqtani kutadi (GPS birinchi marta taxminiy beradi)
+  var LM = TG && TG.LocationManager, eng = null, tugadi = false, t0 = Date.now(), KUT = 12000, YAXSHI = 100;
+  function yakun(x, p) { if (tugadi) return; tugadi = true; cb(x, p); }
+  function nuqta(p) {
+    if (!eng || p.aniq < eng.aniq) eng = p;
+    if (eng.aniq <= YAXSHI || Date.now() - t0 >= KUT) { yakun(null, eng); return true; }
+    joyEkran('kut', 'Joylashuv aniqlanmoqda', 'Hozirgi aniqlik ±' + Math.round(eng.aniq) + ' m. GPS aniqlashtirilmoqda, bir necha soniya kuting…');
+    return false;
+  }
   function brauzer() {
-    if (!navigator.geolocation) return cb({ xabar: 'Telefoningiz joylashuvni bermadi.' });
-    navigator.geolocation.getCurrentPosition(function (p) { cb(null, { lat: p.coords.latitude, lon: p.coords.longitude, aniq: p.coords.accuracy }); },
-      function (e) { cb({ rad: e.code === 1, xabar: e.code === 1 ? 'Joylashuvga ruxsat berilmadi.' : 'Joylashuvni aniqlab bo\'lmadi. GPS yoqilganini tekshiring.' }); },
-      { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+    if (!navigator.geolocation) return yakun({ xabar: 'Telefoningiz joylashuvni bermadi.' });
+    var w = navigator.geolocation.watchPosition(function (p) {
+      if (nuqta({ lat: p.coords.latitude, lon: p.coords.longitude, aniq: p.coords.accuracy })) navigator.geolocation.clearWatch(w);
+    }, function (e) {
+      navigator.geolocation.clearWatch(w);
+      if (eng) return yakun(null, eng);
+      yakun({ rad: e.code === 1, xabar: e.code === 1 ? 'Joylashuvga ruxsat berilmadi.' : 'Joylashuvni aniqlab bo\'lmadi. GPS yoqilganini tekshiring.' });
+    }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+    setTimeout(function () { navigator.geolocation.clearWatch(w); if (eng) yakun(null, eng); else yakun({ xabar: 'Joylashuvni aniqlab bo\'lmadi. GPS yoqilganini tekshiring.' }); }, KUT + 8000);
   }
   if (LM && TG.isVersionAtLeast && TG.isVersionAtLeast('8.0')) {
     LM.init(function () {
       if (!LM.isLocationAvailable) return brauzer();
-      LM.getLocation(function (d) {
-        if (!d) return cb({ rad: true, sozlama: LM.isAccessRequested && !LM.isAccessGranted, xabar: 'Joylashuvga ruxsat berilmadi.' });
-        cb(null, { lat: d.latitude, lon: d.longitude, aniq: d.horizontal_accuracy });
-      });
+      var ol = function () {
+        LM.getLocation(function (d) {
+          if (!d) { if (eng) return yakun(null, eng); return yakun({ rad: true, sozlama: LM.isAccessRequested && !LM.isAccessGranted, xabar: 'Joylashuvga ruxsat berilmadi.' }); }
+          if (!nuqta({ lat: d.latitude, lon: d.longitude, aniq: d.horizontal_accuracy || 0 })) setTimeout(ol, 2000);
+        });
+      };
+      ol();
     });
   } else brauzer();
+}
+// Telefon taxminiy joylashuv bersa (iPhone'da «Aniq joylashuv» o'chiq) — qanday yoqish
+function aniqlikYordam(aniq) {
+  var p = String((TG && TG.platform) || '').toLowerCase();
+  var ios = 'iPhone: Sozlamalar → Telegram → Joylashuv → «Aniq joylashuv» (Precise Location)ni yoqing va «Ilovadan foydalanganda» ni tanlang.';
+  var andr = 'Android: Sozlamalar → Joylashuv → «Google aniqligi» yoki «Aniq joylashuv»ni yoqing, Telegram ruxsatida «Aniq» ni tanlang.';
+  return 'Telefoningiz taxminiy joylashuv bermoqda (±' + Math.round(aniq) + ' m). ' + (p === 'ios' ? ios : (p === 'android' ? andr : ios + ' ' + andr)) + ' Keyin «Qayta urinish»ni bosing.';
 }
 function joyRejim(rejim) {
   joyEkran('kut', 'Joylashuv aniqlanmoqda', 'Bir necha soniya kuting. Telefon so\'rasa, joylashuvga ruxsat bering.');
@@ -737,7 +760,7 @@ function joyRejim(rejim) {
     }
     joyEkran('kut', 'Yuborilmoqda', 'Joylashuvingiz rahbarga yuborilmoqda…');
     api('ilovaJoy', [INIT, { rejim: rejim, lat: p.lat, lon: p.lon, aniq: p.aniq, platform: (TG && TG.platform) || 'nomalum' }]).then(function (r) {
-      if (!r || !r.ok) { joyEkran('xato', 'Yuborib bo\'lmadi', (r && r.xabar) || 'Qayta urinib ko\'ring.', '<button class="btn" id="qayta">Qayta urinish</button>'); $('qayta').addEventListener('click', function () { joyRejim(rejim); }); return; }
+      if (!r || !r.ok) { joyEkran('xato', 'Yuborib bo\'lmadi', (p.aniq >= 500 && r && /aniqlig/i.test(r.xabar || '')) ? aniqlikYordam(p.aniq) : ((r && r.xabar) || 'Qayta urinib ko\'ring.'), '<button class="btn" id="qayta">Qayta urinish</button>'); $('qayta').addEventListener('click', function () { joyRejim(rejim); }); return; }
       sezgi('success');
       if (rejim === 'zoom' && r.url) {
         joyEkran('ok', 'Joylashuv yuborildi', r.vaqt + ' da qabul qilindi. Zoom ochilmoqda — ochilmasa, tugmani bosing.', '<button class="btn" id="zoom">🎥 Zoomni ochish</button>');
