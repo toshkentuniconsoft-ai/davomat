@@ -546,7 +546,6 @@ function panel(d) {
     yukla().catch(function (e) { b.classList.remove('spin'); toast(e.message); });
   });
   bolimKor(PTAB, true);
-  if (PTAB !== 'm' && (!MRJ_DATA || Date.now() - MRJ_T > 60000)) mrjYukla();
 }
 var PANE = {}, PSCROLL = {}, MRJ_DATA = null, MRJ_T = 0;
 var PSARL = { d: 'Davomat', t: 'Tashriflar', x: 'Xarita', m: 'Murojaatlar' };
@@ -837,9 +836,8 @@ var MRJ_SON = null;
 var DOCK = [
   ['d', 'Davomat', '<svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="16" rx="3"/><path d="M3.5 9.5h17M8 2.5v4M16 2.5v4M9 15l2.2 2.2L15.5 13"/></svg>'],
   ['t', 'Tashriflar', '<svg viewBox="0 0 24 24"><path d="M5 21V5.5A2.5 2.5 0 0 1 7.5 3h6A2.5 2.5 0 0 1 16 5.5V21M16 10h1.5a2 2 0 0 1 2 2v9M3 21h18M8.5 7.5h4M8.5 11.5h4M8.5 15.5h4"/></svg>'],
-  ['x', 'Xarita', '<svg viewBox="0 0 24 24"><path d="M12 21s-6.5-5.8-6.5-11a6.5 6.5 0 0 1 13 0c0 5.2-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg>'],
-  ['m', 'Murojaatlar', '<svg viewBox="0 0 24 24"><path d="M20.5 12a8.5 8.5 0 0 1-12.3 7.6L3.5 20.5l1-4.4A8.5 8.5 0 1 1 20.5 12z"/><path d="M8.5 10.5h7M8.5 14h4.5"/></svg>']
-];
+  ['x', 'Xarita', '<svg viewBox="0 0 24 24"><path d="M12 21s-6.5-5.8-6.5-11a6.5 6.5 0 0 1 13 0c0 5.2-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg>']
+]; // 22.12: Texnik yordam boti o'chirildi — «Murojaatlar» bo'limi olib tashlandi
 function mrjBelgi(n) { MRJ_SON = n || 0; var b = $('mrjbj'); if (!b) return; b.textContent = MRJ_SON > 99 ? '99+' : MRJ_SON; b.hidden = !MRJ_SON; }
 function soatMatn(s) { if (s == null) return '—'; if (s < 1) return '1 soatdan kam'; if (s < 48) return Math.round(s) + ' soat'; return Math.round(s / 24) + ' kun'; }
 function murojaatlarBolim() { return mrjYukla(); }
