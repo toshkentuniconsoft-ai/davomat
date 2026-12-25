@@ -323,8 +323,9 @@ var IKON_YANGILA = '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke
 
 /* ---------- Server bilan aloqa ---------- */
 var BOLIM = ''; // 25.12: rahbar bir nechta bo'limni ko'rsa — tanlangan bo'lim
-function api(amal, args) {
-  return fetch(API, { method: 'POST', body: JSON.stringify({ amal: amal, args: args, bolim: BOLIM }) })
+var BKESH = {}, BYUK = {}; // 25.12: bo'limlar keshi — almashtirish darhol
+function api(amal, args, bolim) {
+  return fetch(API, { method: 'POST', body: JSON.stringify({ amal: amal, args: args, bolim: bolim !== undefined ? bolim : BOLIM }) })
     .catch(function () { throw new Error('Internet aloqasi yo\'q. Qayta urinib ko\'ring.'); })
     .then(function (r) { return r.json(); })
     .then(function (j) { if (j.xato) throw new Error(j.xato); return j.natija; });
@@ -354,6 +355,24 @@ function mavzu() {
     '--acc': t.button_color, '--acctx': t.button_text_color, '--bad': t.destructive_text_color, '--sep': t.section_separator_color };
   Object.keys(m).forEach(function (k) { if (m[k]) r.setProperty(k, m[k]); });
   try { if (t.secondary_bg_color) { TG.setHeaderColor(t.secondary_bg_color); TG.setBackgroundColor(t.secondary_bg_color); } } catch (e) {}
+}
+function bolimOl(id) {
+  if (!BYUK[id]) BYUK[id] = api('ilovaMalumot', [INIT], id).then(function (d) { BKESH[id] = d; return d; }).finally(function () { delete BYUK[id]; });
+  return BYUK[id];
+}
+function bolimAlmash(id) {
+  if (id === BOLIM) return;
+  BOLIM = id; sezgi('tanlov'); MRJ_DATA = null;
+  document.querySelectorAll('[data-b]').forEach(function (b) { var on = b.getAttribute('data-b') === id; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+  var bor = BKESH[id];
+  if (bor) { DATA = bor; panel(bor); }
+  else { var a = $('app'); a.style.transition = 'opacity .15s'; a.style.opacity = '.45'; }
+  bolimOl(id).then(function (d) {
+    $('app').style.opacity = '';
+    if (BOLIM !== id) return;
+    var kalit = function (x) { return JSON.stringify(Object.assign({}, x, { vaqt: '' })); };
+    if (!bor || kalit(bor) !== kalit(d)) { DATA = d; panel(d); }
+  }).catch(function (e) { $('app').style.opacity = ''; toast(e.message); });
 }
 function skelet() { $('app').innerHTML = '<div class="sk" style="height:58px;background:transparent"></div><div class="sk" style="height:42px"></div><div class="sk" style="height:170px"></div><div class="sk" style="height:220px"></div>'; }
 function bosEkran(e, t, m) { asosiy(null); $('app').innerHTML = '<div class="bos"><div class="e">' + e + '</div><h2>' + esc(t) + '</h2><p>' + esc(m) + '</p></div>'; }
@@ -528,7 +547,7 @@ function panel(d) {
   if (PKUN >= d.kunlar.length) PKUN = 0;
   var geo = d.geo || [], faol = geo.filter(function (g) { return g.faol; }).length;
   var yozmadi = d.kunlar[0] && d.kunlar[0].yozmagan ? d.kunlar[0].yozmagan.length : 0;
-  if (d.bolim) BOLIM = d.bolim;
+  if (d.bolim) { BOLIM = d.bolim; BKESH[d.bolim] = d; }
   var h = '<div class="top"><div><h1 id="psarl">' + PSARL[PTAB] + '</h1><p>' + (d.bolimNom ? esc(d.bolimNom) + ' — ' : '') + 'yangilandi: ' + esc(d.vaqt) + '</p></div><button class="ibtn" id="yangila" aria-label="Yangilash">' + IKON_YANGILA + '</button></div>';
   if (d.bolimlar && d.bolimlar.length > 1) h += '<div class="bolimlar" role="tablist" aria-label="Bo\'limlar">' + d.bolimlar.map(function (b) { return '<button class="bolim' + (b.id === d.bolim ? ' on' : '') + '" role="tab" aria-selected="' + (b.id === d.bolim) + '" data-b="' + esc(b.id) + '">' + esc(b.nom) + '</button>'; }).join('') + '</div>';
   h += DOCK.map(function (t) { return '<section class="pane" id="pane-' + t[0] + '" role="tabpanel" aria-label="' + PSARL[t[0]] + '" hidden></section>'; }).join('');
@@ -539,7 +558,8 @@ function panel(d) {
   document.body.classList.add('dock-bor');
   XARITA = null; PANE = {}; PSCROLL = {};
   $('app').innerHTML = h;
-  document.querySelectorAll('[data-b]').forEach(function (b) { b.addEventListener('click', function () { var id = this.getAttribute('data-b'); if (id === BOLIM) return; BOLIM = id; sezgi('tanlov'); MRJ_DATA = null; yukla().catch(function (e) { toast(e.message); }); }); });
+  document.querySelectorAll('[data-b]').forEach(function (b) { b.addEventListener('click', function () { bolimAlmash(this.getAttribute('data-b')); }); });
+  if (d.bolimlar && d.bolimlar.length > 1) setTimeout(function () { d.bolimlar.forEach(function (b) { if (!BKESH[b.id]) bolimOl(b.id); }); }, 300);
   $('ptab').addEventListener('click', function (e) {
     var b = e.target.closest('[data-x]'); if (!b) return;
     var t = b.getAttribute('data-x');
