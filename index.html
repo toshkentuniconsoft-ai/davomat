@@ -248,6 +248,7 @@ button:active:not(:disabled), .day:active, .type:active, .it:active, .nuqta:acti
 .days { scroll-snap-type: x proximity; } .day { scroll-snap-align: center; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 .bolimlar{display:flex;gap:6px;margin:-2px 0 12px;overflow-x:auto;scrollbar-width:none}.bolimlar::-webkit-scrollbar{display:none}.bolim{flex:0 0 auto;padding:7px 14px;border-radius:var(--r-sm);border:1px solid var(--sep);background:var(--card);color:var(--tx);font:inherit;font-size:13px;font-weight:600;cursor:pointer}.bolim.on{background:var(--acc);color:var(--acctx);border-color:var(--acc)}
+.selfi{padding:18px 16px 24px;text-align:center}.selfi h2{font-size:18px;margin:4px 0 6px}.selfi p{color:var(--hint);margin:0 0 14px;font-size:14px}.sv{position:relative;border-radius:var(--r-lg);overflow:hidden;background:#000;aspect-ratio:3/4;margin:0 auto 16px;max-width:340px}.sv video,.sv img{width:100%;height:100%;object-fit:cover;display:block}.sv video{transform:scaleX(-1)}.sram{position:absolute;inset:10% 17% 24%;border:2px dashed rgba(255,255,255,.6);border-radius:50%;pointer-events:none}.selfi .ikkinchi{background:var(--fld);color:var(--tx);margin-top:10px}.sbtn{border:0;background:var(--fld);color:var(--tx);border-radius:var(--r-sm);padding:3px 9px;font-size:15px;cursor:pointer;flex:0 0 auto}.smod{position:fixed;inset:0;background:rgba(0,0,0,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:60;padding:20px}.smod img{max-width:100%;max-height:78vh;border-radius:var(--r-md)}.smod p{color:#fff;text-align:center;font-size:13px;margin:12px 0 0}
 </style>
 </head>
 <body>
@@ -654,7 +655,7 @@ function xaritaHtml(geo) {
   var h = '<div class="blk"><div class="card"><div class="xarita" id="xarita"></div></div></div><div class="blk" id="tarix" style="display:none"></div>';
   h += '<div class="blk"><div class="cap">Jonli joylashuv<span>' + geo.length + '</span></div><div class="card">';
   h += geo.length ? geo.slice().sort(function (a, b) { return (b.faol - a.faol) || a.ism.localeCompare(b.ism); }).map(function (g, i) {
-    return '<button class="it" data-g="' + esc(g.ism) + '" data-t="' + esc(g.toliq || g.ism) + '">' + ava(g.ism) + '<span class="tx"><div>' + esc(g.ism) + '</div><small>Oxirgi: ' + esc(g.vaqt) + (g.daq > 0 ? ', ' + daqMatn(g.daq) : '') + '</small></span><span class="pill ' + (g.faol ? 'p-ok">Faol' : 'p-bad">O\'chgan') + '</span></button>';
+    return '<button class="it" data-g="' + esc(g.ism) + '" data-t="' + esc(g.toliq || g.ism) + '">' + ava(g.ism) + '<span class="tx"><div>' + esc(g.ism) + '</div><small>Oxirgi: ' + esc(g.vaqt) + (g.daq > 0 ? ', ' + daqMatn(g.daq) : '') + (g.selfi ? ' · 📷 selfi' : '') + '</small></span><span class="pill ' + (g.faol ? 'p-ok">Faol' : 'p-bad">O\'chgan') + '</span></button>';
   }).join('') : '<div class="bosh">Bugun hali hech kim jonli joylashuv yubormagan. Zoom havolasini botga yuborsangiz, xodimlar joylashuvini shu yerda ko\'rasiz.</div>';
   return h + '</div><div class="izoh">Ismni bossangiz, xaritada ko\'rsatiladi; nuqtani bosib Yandex Xaritada ochishingiz mumkin. Kulrang nuqta — joylashuv eskirgan yoki ish vaqti tugagan.</div></div>';
 }
@@ -677,11 +678,12 @@ function tarixChiz(ism, toliq, kun, l) {
   var oxSana = '';
   l.slice().reverse().forEach(function (n, i) {
     if (kun > 1 && n.sana !== oxSana) { oxSana = n.sana; h += '<div class="kunsar">' + esc(kunNomi(n.sana)) + '</div>'; }
-    h += '<div class="nuqta" data-i="' + (l.length - 1 - i) + '"><span class="v">' + esc(n.vaqt) + '</span><span class="h">' + esc(n.holat) + '</span></div>';
+    h += '<div class="nuqta" data-i="' + (l.length - 1 - i) + '"><span class="v">' + esc(n.vaqt) + '</span><span class="h">' + esc(n.holat) + '</span>' + (n.selfi ? '<button class="sbtn" data-s="' + esc(n.selfi) + '" data-iz="' + esc(ism + ', ' + (kun > 1 ? n.sana.slice(8, 10) + '.' + n.sana.slice(5, 7) + ' ' : '') + n.vaqt) + '" aria-label="Selfini ko\'rish">📷</button>' : '') + '</div>';
   });
   el.innerHTML = h + '</div><div class="izoh">' + l.length + ' ta nuqta. Vaqtni bossangiz, xaritada ko\'rsatiladi.</div>';
   $('tyop').addEventListener('click', tarixYop);
   el.querySelector('.mini').addEventListener('click', function (e) { var b = e.target.closest('[data-k]'); if (!b) return; sezgi('tanlov'); tarixOch(ism, toliq, +b.getAttribute('data-k')); });
+  el.querySelectorAll('[data-s]').forEach(function (b) { b.addEventListener('click', function (e) { e.stopPropagation(); sezgi('tanlov'); selfiOch(b.getAttribute('data-s'), b.getAttribute('data-iz')); }); });
   if (!XARITA || !l.length) return;
   var rang_ = rang(ism), pts = l.map(function (n) { return [n.lat, n.lon]; });
   TARIX_QATLAM = L.layerGroup().addTo(XARITA);
@@ -782,8 +784,9 @@ function joyRejim(rejim) {
       if ($('sozl')) $('sozl').addEventListener('click', function () { try { TG.LocationManager.openSettings(); } catch (e) {} });
       return;
     }
-    joyEkran('kut', 'Yuborilmoqda', 'Joylashuvingiz rahbarga yuborilmoqda…');
-    api('ilovaJoy', [INIT, { rejim: rejim, lat: p.lat, lon: p.lon, aniq: p.aniq, platform: (TG && TG.platform) || 'nomalum' }]).then(function (r) {
+    var yubor = function (selfi) {
+    joyEkran('kut', 'Yuborilmoqda', selfi ? 'Selfi va joylashuvingiz rahbarga yuborilmoqda…' : 'Joylashuvingiz rahbarga yuborilmoqda…');
+    api('ilovaJoy', [INIT, { rejim: rejim, lat: p.lat, lon: p.lon, aniq: p.aniq, platform: (TG && TG.platform) || 'nomalum', selfi: selfi || '' }]).then(function (r) {
       if (!r || !r.ok) { joyEkran('xato', 'Yuborib bo\'lmadi', (p.aniq >= 500 && r && /aniqlig/i.test(r.xabar || '')) ? aniqlikYordam(p.aniq) : ((r && r.xabar) || 'Qayta urinib ko\'ring.'), '<button class="btn" id="qayta">Qayta urinish</button>'); $('qayta').addEventListener('click', function () { joyRejim(rejim); }); return; }
       sezgi('success');
       if (rejim === 'zoom' && r.url) {
@@ -792,12 +795,77 @@ function joyRejim(rejim) {
         $('zoom').addEventListener('click', och);
         setTimeout(och, 600);
       } else {
-        joyEkran('ok', 'Joylashuv qabul qilindi', r.vaqt + (r.xabar ? '. ' + r.xabar : '. Rahmat!'), '<button class="btn" id="yop">Yopish</button>');
+        joyEkran('ok', selfi ? 'Selfi va joylashuv qabul qilindi' : 'Joylashuv qabul qilindi', r.vaqt + (r.xabar ? '. ' + r.xabar : '. Rahmat!'), '<button class="btn" id="yop">Yopish</button>');
         $('yop').addEventListener('click', function () { try { TG.close(); } catch (e) {} });
         setTimeout(function () { try { TG.close(); } catch (e) {} }, 2500);
       }
     }).catch(function (e) { joyEkran('xato', 'Yuborib bo\'lmadi', e.message, '<button class="btn" id="qayta">Qayta urinish</button>'); $('qayta').addEventListener('click', function () { joyRejim(rejim); }); });
+    };
+    if (rejim === 'zoom') yubor(''); else selfiOl(p, yubor); // 25.12: tasdiqda selfi
   });
+}
+
+/* ---------- 25.12: SELFI (joy tasdig'ida) ---------- */
+var OQIM = null;
+function oqimTo() { if (OQIM) { try { OQIM.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} OQIM = null; } }
+function selfiOl(p, cb) {
+  asosiy(null); oqimTo();
+  $('app').innerHTML = '<div class="selfi"><h2>Selfi oling</h2><p>Yuzingiz ramkada aniq ko\'rinsin. Rasm joylashuv bilan birga rahbarga yuboriladi.</p><div class="sv"><video id="sv" playsinline autoplay muted></video><div class="sram"></div></div><button class="btn" id="sol" disabled>Kamera ochilmoqda…</button></div>';
+  var v = $('sv'), b = $('sol'), tugadi = false;
+  var zaxira = function () { if (tugadi) return; tugadi = true; oqimTo(); selfiFayl(p, cb); };
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return zaxira();
+  var kut = setTimeout(zaxira, 10000);
+  navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 960 }, height: { ideal: 1280 } }, audio: false }).then(function (s) {
+    if (tugadi) { s.getTracks().forEach(function (t) { t.stop(); }); return; }
+    OQIM = s; v.srcObject = s;
+    var tayyor = function () { if (!v.videoWidth || tugadi) return; clearTimeout(kut); b.disabled = false; b.textContent = '📸 Suratga olish'; };
+    v.addEventListener('loadedmetadata', tayyor); v.addEventListener('playing', tayyor);
+    var pl = v.play(); if (pl && pl.catch) pl.catch(function () {});
+    b.addEventListener('click', function () {
+      if (!v.videoWidth) return;
+      tugadi = true; sezgi('tanlov');
+      var img = selfiChiz(v, v.videoWidth, v.videoHeight, p); oqimTo(); selfiKorish(img, p, cb);
+    });
+  }).catch(function () { clearTimeout(kut); zaxira(); });
+}
+function selfiFayl(p, cb) {
+  asosiy(null);
+  $('app').innerHTML = '<div class="bos"><div class="pin">📷</div><h2>Selfi oling</h2><p>Kamerani ochib, hozir o\'zingizni suratga oling. Galereyadagi eski rasm qabul qilinmaydi.</p><label class="btn" style="margin-top:22px">📸 Kamerani ochish<input type="file" id="sf" accept="image/*" capture="user" hidden></label></div>';
+  $('sf').addEventListener('change', function () {
+    var f = this.files && this.files[0]; if (!f) return;
+    if (f.lastModified && Date.now() - f.lastModified > 3 * 60000) { toast('Bu eski rasm. Hozir yangi selfi oling.'); sezgi('error'); this.value = ''; return; }
+    var u = URL.createObjectURL(f), im = new Image();
+    im.onload = function () { var img = selfiChiz(im, im.naturalWidth, im.naturalHeight, p); URL.revokeObjectURL(u); selfiKorish(img, p, cb); };
+    im.onerror = function () { toast('Rasmni ochib bo\'lmadi. Qayta urining.'); };
+    im.src = u;
+  });
+}
+function selfiChiz(src, w, h, p) {
+  var k = Math.min(1, 720 / Math.max(w, h)), W = Math.round(w * k), H = Math.round(h * k);
+  var c = document.createElement('canvas'); c.width = W; c.height = H;
+  var x = c.getContext('2d'); x.drawImage(src, 0, 0, W, H);
+  var d = new Date(), z = function (n) { return ('0' + n).slice(-2); };
+  var matn = z(d.getDate()) + '.' + z(d.getMonth() + 1) + '.' + d.getFullYear() + '  ' + z(d.getHours()) + ':' + z(d.getMinutes()) + ':' + z(d.getSeconds()) + (p && p.aniq ? '   ±' + Math.round(p.aniq) + ' m' : '');
+  var fs = Math.max(14, Math.round(W / 26));
+  x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(0, H - fs * 2.2, W, fs * 2.2);
+  x.fillStyle = '#fff'; x.font = '600 ' + fs + 'px system-ui, sans-serif'; x.textBaseline = 'middle'; x.fillText(matn, fs * .7, H - fs * 1.1);
+  return c.toDataURL('image/jpeg', 0.72);
+}
+function selfiKorish(img, p, cb) {
+  asosiy(null);
+  $('app').innerHTML = '<div class="selfi"><h2>Rasm yaxshimi?</h2><p>Yuzingiz aniq ko\'rinsa, yuboring.</p><div class="sv"><img src="' + img + '" alt="Selfi"></div><button class="btn" id="syub">Yuborish</button><button class="btn ikkinchi" id="sqayta">Qayta olish</button></div>';
+  $('syub').addEventListener('click', function () { cb(img); });
+  $('sqayta').addEventListener('click', function () { selfiOl(p, cb); });
+}
+var SKESH = {};
+function selfiOch(id, izoh) {
+  var m = document.createElement('div'); m.className = 'smod'; m.setAttribute('role', 'dialog');
+  m.innerHTML = '<p>Selfi yuklanmoqda…</p>';
+  m.addEventListener('click', function () { m.remove(); });
+  document.body.appendChild(m);
+  var chiz_ = function (r) { m.innerHTML = '<img src="' + r.rasm + '" alt="Selfi"><p>' + esc(izoh || r.nom || '') + ' · yopish uchun bosing</p>'; };
+  if (SKESH[id]) return chiz_(SKESH[id]);
+  api('ilovaSelfi', [INIT, { id: id }]).then(function (r) { SKESH[id] = r; chiz_(r); }).catch(function (e) { m.innerHTML = '<p>' + esc(e.message) + '</p>'; });
 }
 
 /* ---------- XODIM: MENING TASHRIFLARIM ---------- */
