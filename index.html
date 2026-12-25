@@ -248,7 +248,7 @@ button:active:not(:disabled), .day:active, .type:active, .it:active, .nuqta:acti
 .days { scroll-snap-type: x proximity; } .day { scroll-snap-align: center; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 .bolimlar{display:flex;gap:6px;margin:-2px 0 12px;overflow-x:auto;scrollbar-width:none}.bolimlar::-webkit-scrollbar{display:none}.bolim{flex:0 0 auto;padding:7px 14px;border-radius:var(--r-sm);border:1px solid var(--sep);background:var(--card);color:var(--tx);font:inherit;font-size:13px;font-weight:600;cursor:pointer}.bolim.on{background:var(--acc);color:var(--acctx);border-color:var(--acc)}
-.selfi{padding:18px 16px 24px;text-align:center}.selfi h2{font-size:18px;margin:4px 0 6px}.selfi p{color:var(--hint);margin:0 0 14px;font-size:14px}.sv{position:relative;border-radius:var(--r-lg);overflow:hidden;background:#000;aspect-ratio:3/4;margin:0 auto 16px;max-width:340px}.sv video,.sv img{width:100%;height:100%;object-fit:cover;display:block}.sv video{transform:scaleX(-1)}.sram{position:absolute;inset:10% 17% 24%;border:2px dashed rgba(255,255,255,.6);border-radius:50%;pointer-events:none}.selfi .ikkinchi{background:var(--fld);color:var(--tx);margin-top:10px}.sbtn{border:0;background:var(--fld);color:var(--tx);border-radius:var(--r-sm);padding:3px 9px;font-size:15px;cursor:pointer;flex:0 0 auto}.smod{position:fixed;inset:0;background:rgba(0,0,0,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:60;padding:20px}.smod img{max-width:100%;max-height:78vh;border-radius:var(--r-md)}.smod p{color:#fff;text-align:center;font-size:13px;margin:12px 0 0}
+.selfi{padding:18px 16px 24px;text-align:center}.selfi h2{font-size:18px;margin:4px 0 6px}.selfi p{color:var(--hint);margin:0 0 14px;font-size:14px}.sv{position:relative;border-radius:var(--r-lg);overflow:hidden;background:#000;aspect-ratio:3/4;margin:0 auto 16px;max-width:340px}.sv video,.sv img{width:100%;height:100%;object-fit:cover;display:block}.sv img{object-fit:contain}.sv video{transform:scaleX(-1)}.sram{position:absolute;inset:10% 17% 24%;border:2px dashed rgba(255,255,255,.6);border-radius:50%;pointer-events:none}.selfi .ikkinchi{background:var(--fld);color:var(--tx);margin-top:10px}.sbtn{border:0;background:var(--fld);color:var(--tx);border-radius:var(--r-sm);padding:3px 9px;font-size:15px;cursor:pointer;flex:0 0 auto}.smod{position:fixed;inset:0;background:rgba(0,0,0,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:60;padding:20px}.smod img{max-width:100%;max-height:78vh;border-radius:var(--r-md)}.smod p{color:#fff;text-align:center;font-size:13px;margin:12px 0 0}
 </style>
 </head>
 <body>
@@ -824,7 +824,7 @@ function selfiOl(p, cb) {
     b.addEventListener('click', function () {
       if (!v.videoWidth) return;
       tugadi = true; sezgi('tanlov');
-      var img = selfiChiz(v, v.videoWidth, v.videoHeight, p); oqimTo(); selfiKorish(img, p, cb);
+      var img = selfiChiz(v, v.videoWidth, v.videoHeight, p, true); oqimTo(); selfiKorish(img, p, cb);
     });
   }).catch(function () { clearTimeout(kut); zaxira(); });
 }
@@ -840,15 +840,23 @@ function selfiFayl(p, cb) {
     im.src = u;
   });
 }
-function selfiChiz(src, w, h, p) {
-  var k = Math.min(1, 720 / Math.max(w, h)), W = Math.round(w * k), H = Math.round(h * k);
+function selfiChiz(src, w, h, p, oyna) {
+  // oyna: kamera ko'rinishidagidek — 3:4 markaziy kesim va ko'zgu (xodim ekranda nimani ko'rgan bo'lsa, rasm ham o'shanday)
+  var sx = 0, sy = 0, sw = w, sh = h;
+  if (oyna) { if (w / h > 3 / 4) { sw = Math.round(h * 3 / 4); sx = Math.round((w - sw) / 2); } else { sh = Math.round(w * 4 / 3); sy = Math.round((h - sh) / 2); } }
+  var k = Math.min(1, 720 / Math.max(sw, sh)), W = Math.round(sw * k), H = Math.round(sh * k);
   var c = document.createElement('canvas'); c.width = W; c.height = H;
-  var x = c.getContext('2d'); x.drawImage(src, 0, 0, W, H);
+  var x = c.getContext('2d');
+  if (oyna) { x.save(); x.translate(W, 0); x.scale(-1, 1); }
+  x.drawImage(src, sx, sy, sw, sh, 0, 0, W, H);
+  if (oyna) x.restore();
   var d = new Date(), z = function (n) { return ('0' + n).slice(-2); };
   var matn = z(d.getDate()) + '.' + z(d.getMonth() + 1) + '.' + d.getFullYear() + '  ' + z(d.getHours()) + ':' + z(d.getMinutes()) + ':' + z(d.getSeconds()) + (p && p.aniq ? '   ±' + Math.round(p.aniq) + ' m' : '');
-  var fs = Math.max(14, Math.round(W / 26));
+  var fs = Math.max(12, Math.round(W / 24));
+  x.font = '600 ' + fs + 'px system-ui, sans-serif';
+  while (fs > 10 && x.measureText(matn).width > W - fs * 1.4) { fs--; x.font = '600 ' + fs + 'px system-ui, sans-serif'; }
   x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(0, H - fs * 2.2, W, fs * 2.2);
-  x.fillStyle = '#fff'; x.font = '600 ' + fs + 'px system-ui, sans-serif'; x.textBaseline = 'middle'; x.fillText(matn, fs * .7, H - fs * 1.1);
+  x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.fillText(matn, fs * .7, H - fs * 1.1);
   return c.toDataURL('image/jpeg', 0.72);
 }
 function selfiKorish(img, p, cb) {
