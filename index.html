@@ -247,6 +247,7 @@ button:active:not(:disabled), .day:active, .type:active, .it:active, .nuqta:acti
 .ibtn:active svg { transform: rotate(-90deg); transition: transform .2s; }
 .days { scroll-snap-type: x proximity; } .day { scroll-snap-align: center; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+.bolimlar{display:flex;gap:6px;margin:-2px 0 12px;overflow-x:auto;scrollbar-width:none}.bolimlar::-webkit-scrollbar{display:none}.bolim{flex:0 0 auto;padding:7px 14px;border-radius:var(--r-sm);border:1px solid var(--sep);background:var(--card);color:var(--tx);font:inherit;font-size:13px;font-weight:600;cursor:pointer}.bolim.on{background:var(--acc);color:var(--acctx);border-color:var(--acc)}
 </style>
 </head>
 <body>
@@ -321,8 +322,9 @@ window.addEventListener('resize', segInd);
 var IKON_YANGILA = '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 4v5h-5"/></svg>';
 
 /* ---------- Server bilan aloqa ---------- */
+var BOLIM = ''; // 25.12: rahbar bir nechta bo'limni ko'rsa — tanlangan bo'lim
 function api(amal, args) {
-  return fetch(API, { method: 'POST', body: JSON.stringify({ amal: amal, args: args }) })
+  return fetch(API, { method: 'POST', body: JSON.stringify({ amal: amal, args: args, bolim: BOLIM }) })
     .catch(function () { throw new Error('Internet aloqasi yo\'q. Qayta urinib ko\'ring.'); })
     .then(function (r) { return r.json(); })
     .then(function (j) { if (j.xato) throw new Error(j.xato); return j.natija; });
@@ -526,7 +528,9 @@ function panel(d) {
   if (PKUN >= d.kunlar.length) PKUN = 0;
   var geo = d.geo || [], faol = geo.filter(function (g) { return g.faol; }).length;
   var yozmadi = d.kunlar[0] && d.kunlar[0].yozmagan ? d.kunlar[0].yozmagan.length : 0;
-  var h = '<div class="top"><div><h1 id="psarl">' + PSARL[PTAB] + '</h1><p>Yangilandi: ' + esc(d.vaqt) + '</p></div><button class="ibtn" id="yangila" aria-label="Yangilash">' + IKON_YANGILA + '</button></div>';
+  if (d.bolim) BOLIM = d.bolim;
+  var h = '<div class="top"><div><h1 id="psarl">' + PSARL[PTAB] + '</h1><p>' + (d.bolimNom ? esc(d.bolimNom) + ' — ' : '') + 'yangilandi: ' + esc(d.vaqt) + '</p></div><button class="ibtn" id="yangila" aria-label="Yangilash">' + IKON_YANGILA + '</button></div>';
+  if (d.bolimlar && d.bolimlar.length > 1) h += '<div class="bolimlar" role="tablist" aria-label="Bo\'limlar">' + d.bolimlar.map(function (b) { return '<button class="bolim' + (b.id === d.bolim ? ' on' : '') + '" role="tab" aria-selected="' + (b.id === d.bolim) + '" data-b="' + esc(b.id) + '">' + esc(b.nom) + '</button>'; }).join('') + '</div>';
   h += DOCK.map(function (t) { return '<section class="pane" id="pane-' + t[0] + '" role="tabpanel" aria-label="' + PSARL[t[0]] + '" hidden></section>'; }).join('');
   h += '<nav class="dock" id="ptab" aria-label="Bo\'limlar"><div class="dock-ich" role="tablist"><span class="chiz"></span>' + DOCK.map(function (t) {
     var bj = t[0] === 'd' ? (yozmadi ? '<span class="bj">' + yozmadi + '</span>' : '') : t[0] === 'x' ? (faol ? '<span class="bj neytral">' + faol + '</span>' : '') : t[0] === 'm' ? '<span class="bj" id="mrjbj"' + (MRJ_SON ? '' : ' hidden') + '>' + (MRJ_SON || '') + '</span>' : '';
@@ -535,6 +539,7 @@ function panel(d) {
   document.body.classList.add('dock-bor');
   XARITA = null; PANE = {}; PSCROLL = {};
   $('app').innerHTML = h;
+  document.querySelectorAll('[data-b]').forEach(function (b) { b.addEventListener('click', function () { var id = this.getAttribute('data-b'); if (id === BOLIM) return; BOLIM = id; sezgi('tanlov'); MRJ_DATA = null; yukla().catch(function (e) { toast(e.message); }); }); });
   $('ptab').addEventListener('click', function (e) {
     var b = e.target.closest('[data-x]'); if (!b) return;
     var t = b.getAttribute('data-x');
