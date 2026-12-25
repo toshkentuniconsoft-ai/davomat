@@ -715,7 +715,7 @@ function xaritaChiz(geo) {
     var nuqtalar = [];
     geo.forEach(function (g) {
       var ic = L.divIcon({ className: '', html: '<div class="mk' + (g.faol ? '' : ' off') + '" style="background:' + rang(g.ism) + '">' + esc(bosh(g.ism).toUpperCase()) + '</div>', iconSize: [34, 34], iconAnchor: [17, 17] });
-      MARKER[g.ism] = L.marker([g.lat, g.lon], { icon: ic }).addTo(XARITA).bindPopup('<b>' + esc(g.ism) + '</b><br>' + esc(g.vaqt) + (g.daq > 0 ? ', ' + daqMatn(g.daq) : '') + (g.faol ? '' : '<br>Joylashuv o\'chgan') + '<br><a href="#" onclick="yandexOch(' + g.lat + ',' + g.lon + ');return false">Yandex Xaritada ochish</a>');
+      MARKER[g.ism] = L.marker([g.lat, g.lon], { icon: ic }).addTo(XARITA).bindPopup('<b>' + esc(g.ism) + '</b><br>' + esc(g.vaqt) + (g.daq > 0 ? ', ' + daqMatn(g.daq) : '') + (g.faol ? '' : '<br>Joylashuv o\'chgan') + '<br><a href="#" onclick="yandexOch(' + g.lat + ',' + g.lon + ');return false">Yandex Xaritada ochish</a>' + (/^[\w-]+$/.test(g.selfi || '') ? '<br><a href="#" onclick="selfiOch(\'' + g.selfi + '\');return false">📷 Selfini ko\'rish</a>' : ''));
       nuqtalar.push([g.lat, g.lon]);
     });
     if (nuqtalar.length === 1) XARITA.setView(nuqtalar[0], 15);
