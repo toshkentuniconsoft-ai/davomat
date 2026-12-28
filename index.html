@@ -386,6 +386,7 @@ function yukla() { return api('ilovaMalumot', [INIT]).then(chiz); }
   if (!INIT) { bosEkran('📋', 'Davomat ilovasi', 'Ilovani Telegram\'dagi @uniconsoft_davomat_bot orqali oching.'); return; }
   var rejim = new URLSearchParams(location.search).get('m');
   if (rejim === 'zoom' || rejim === 'tasdiq') { joyRejim(rejim); return; }
+  if (rejim === 'uy') { uyYuborRejim(); return; }
   skelet();
   yukla().catch(xato);
 })();
@@ -788,6 +789,25 @@ function uyBosildi(e) {
   UY_TANLOV.nuqta = [e.latlng.lat, e.latlng.lng]; sezgi('tanlov'); uyNuqtaChiz();
   var b = $('uysaq'); if (b) b.disabled = false;
   asosiy('🏠 Uyni saqlash — ' + UY_TANLOV.x.ism, UY_TANLOV.saqla);
+}
+
+/* ---------- 28.12: XODIM UY MANZILINI YUBORADI (?m=uy) ---------- */
+function uyYuborRejim() {
+  joyEkran('kut', 'Uy manzilini yuborish', 'Siz hozir uyingizdamisiz? Joylashuv telefon GPS\'idan olinadi va uy manzilingiz sifatida saqlanadi. Manzil bir marta yuboriladi.', '<button class="btn" id="uyha">Ha, men uydaman — yuborish</button><button class="btn ikkinchi" id="uyyoq">Hozir uyda emasman</button>');
+  $('uyyoq').addEventListener('click', function () { joyEkran('kut', 'Keyinroq yuboring', 'Uyga yetib borgach, bot xabaridagi «🏠 Uy manzilimni yuborish» tugmasini qayta bosing.', '<button class="btn" id="yop">Yopish</button>'); $('yop').addEventListener('click', function () { try { TG.close(); } catch (e) {} }); });
+  $('uyha').addEventListener('click', function () {
+    joyEkran('kut', 'Joylashuv aniqlanmoqda', 'Bir necha soniya kuting. Telefon so\'rasa, joylashuvga ruxsat bering.');
+    joyOl(function (x, p) {
+      if (x) { joyEkran('xato', x.xabar || 'Joylashuv olinmadi', 'Telefonda joylashuv (GPS) yoqilganini tekshiring va qayta urining.', '<button class="btn" id="qayta">Qayta urinish</button>'); sezgi('error'); $('qayta').addEventListener('click', uyYuborRejim); return; }
+      joyEkran('kut', 'Yuborilmoqda', 'Uy manzilingiz saqlanmoqda…');
+      api('ilovaUyYubor', [INIT, { lat: p.lat, lon: p.lon, aniq: p.aniq, platform: (TG && TG.platform) || '' }]).then(function (r) {
+        if (!r || !r.ok) { joyEkran('xato', r && r.bor ? 'Uy manzili allaqachon bor' : 'Yuborib bo\'lmadi', (r && r.xabar) || 'Qayta urinib ko\'ring.', r && r.bor ? '<button class="btn" id="yop">Yopish</button>' : '<button class="btn" id="qayta">Qayta urinish</button>'); if ($('qayta')) $('qayta').addEventListener('click', uyYuborRejim); if ($('yop')) $('yop').addEventListener('click', function () { try { TG.close(); } catch (e) {} }); sezgi('error'); return; }
+        sezgi('success');
+        joyEkran('ok', r.sinov ? 'Sinov: hammasi ishladi' : 'Uy manzili saqlandi', r.sinov ? 'Rahbar sinovi — manzil saqlanmadi (±' + r.aniq + ' m).' : r.vaqt + ' da qabul qilindi. Rahmat!', '<button class="btn" id="yop">Yopish</button>');
+        $('yop').addEventListener('click', function () { try { TG.close(); } catch (e) {} });
+      }).catch(function (e) { joyEkran('xato', 'Yuborib bo\'lmadi', e.message, '<button class="btn" id="qayta">Qayta urinish</button>'); $('qayta').addEventListener('click', uyYuborRejim); });
+    });
+  });
 }
 
 /* ---------- TUGMA ORQALI JOYLASHUV (Zoom / tasdiq) ---------- */
