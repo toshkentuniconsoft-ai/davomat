@@ -249,6 +249,7 @@ button:active:not(:disabled), .day:active, .type:active, .it:active, .nuqta:acti
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 .bolimlar{display:flex;gap:6px;margin:-2px 0 12px;overflow-x:auto;scrollbar-width:none}.bolimlar::-webkit-scrollbar{display:none}.bolim{flex:0 0 auto;padding:7px 14px;border-radius:var(--r-sm);border:1px solid var(--sep);background:var(--card);color:var(--tx);font:inherit;font-size:13px;font-weight:600;cursor:pointer}.bolim.on{background:var(--acc);color:var(--acctx);border-color:var(--acc)}
 .selfi{padding:18px 16px 24px;text-align:center}.selfi h2{font-size:18px;margin:4px 0 6px}.selfi p{color:var(--hint);margin:0 0 14px;font-size:14px}.sv{position:relative;border-radius:var(--r-lg);overflow:hidden;background:#000;aspect-ratio:3/4;margin:0 auto 16px;max-width:340px}.sv video,.sv img{width:100%;height:100%;object-fit:cover;display:block}.sv img{object-fit:contain}.sv video{transform:scaleX(-1)}.sram{position:absolute;inset:10% 17% 24%;border:2px dashed rgba(255,255,255,.6);border-radius:50%;pointer-events:none}.selfi .ikkinchi{background:var(--fld);color:var(--tx);margin-top:10px}.sbtn{border:0;background:var(--fld);color:var(--tx);border-radius:var(--r-sm);padding:3px 9px;font-size:15px;cursor:pointer;flex:0 0 auto}.smod{position:fixed;inset:0;background:rgba(0,0,0,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:10000;padding:20px}.smod img{max-width:100%;max-height:78vh;border-radius:var(--r-md)}.smod p{color:#fff;text-align:center;font-size:13px;margin:12px 0 0}
+.uybar{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px;align-items:center;border-bottom:1px solid var(--sep)}.uybar b{flex:1 1 100%;font-size:14px}.uybar button{flex:1;padding:10px;border:0;border-radius:var(--r-sm);font:inherit;font-weight:600;cursor:pointer;background:var(--fld);color:var(--tx)}.uybar .asos{background:var(--acc);color:var(--acctx)}.uybar .asos:disabled{opacity:.45}.uybar .xavf{color:var(--bad)}.mk-uy{font-size:24px;line-height:1;filter:drop-shadow(0 1px 2px rgba(0,0,0,.55))}
 </style>
 </head>
 <body>
@@ -657,7 +658,8 @@ function xaritaHtml(geo) {
   h += geo.length ? geo.slice().sort(function (a, b) { return (b.faol - a.faol) || a.ism.localeCompare(b.ism); }).map(function (g, i) {
     return '<button class="it" data-g="' + esc(g.ism) + '" data-t="' + esc(g.toliq || g.ism) + '">' + ava(g.ism) + '<span class="tx"><div>' + esc(g.ism) + '</div><small>Oxirgi: ' + esc(g.vaqt) + (g.daq > 0 ? ', ' + daqMatn(g.daq) : '') + (g.selfi ? ' · 📷 selfi' : '') + '</small></span><span class="pill ' + (g.faol ? 'p-ok">Faol' : 'p-bad">O\'chgan') + '</span></button>';
   }).join('') : '<div class="bosh">Bugun hali hech kim jonli joylashuv yubormagan. Zoom havolasini botga yuborsangiz, xodimlar joylashuvini shu yerda ko\'rasiz.</div>';
-  return h + '</div><div class="izoh">Ismni bossangiz, xaritada ko\'rsatiladi; nuqtani bosib Yandex Xaritada ochishingiz mumkin. Kulrang nuqta — joylashuv eskirgan yoki ish vaqti tugagan.</div></div>';
+  h += '</div><div class="izoh">Ismni bossangiz, xaritada ko\'rsatiladi; nuqtani bosib Yandex Xaritada ochishingiz mumkin. Kulrang nuqta — joylashuv eskirgan yoki ish vaqti tugagan.</div></div>';
+  return h + '<div class="blk"><div class="cap">Uy manzillari</div><div class="card" id="uylar"><button class="it" id="uyoch"><span class="mk-uy">🏠</span><span class="tx"><div>Uylarni ko\'rish va belgilash</div><small>Uydan 300 m ichida yuborilgan tasdiq «ish joyida emas» hisoblanadi</small></span></button></div></div>';
 }
 function yandexOch(lat, lon) { var u = 'https://yandex.uz/maps/?pt=' + lon + ',' + lat + '&z=17&l=map'; try { TG.openLink(u); } catch (e) { window.open(u, '_blank'); } }
 /* ---------- Joylashuv tarixi ---------- */
@@ -720,10 +722,72 @@ function xaritaChiz(geo) {
     });
     if (nuqtalar.length === 1) XARITA.setView(nuqtalar[0], 15);
     else if (nuqtalar.length > 1) XARITA.fitBounds(nuqtalar, { padding: [30, 30], maxZoom: 15 });
+    var ub = $('uyoch'); if (ub) ub.addEventListener('click', function () { sezgi('tanlov'); uylarYukla(); });
     document.querySelectorAll('[data-g]').forEach(function (b) {
       b.addEventListener('click', function () { var m = MARKER[b.getAttribute('data-g')]; sezgi('tanlov'); window.scrollTo({ top: 0, behavior: 'smooth' }); if (m) { XARITA.setView(m.getLatLng(), 16); m.openPopup(); } tarixOch(b.getAttribute('data-g'), b.getAttribute('data-t'), 1); });
     });
   });
+}
+
+/* ---------- 28.12: UY MANZILLARI (rahbar belgilaydi) ---------- */
+var UYLAR = null, UY_QATLAM = null, UY_TANLOV = null;
+function uyQatlamTozala() { if (UY_QATLAM && XARITA) { XARITA.removeLayer(UY_QATLAM); } UY_QATLAM = null; if (XARITA) XARITA.off('click', uyBosildi); if (UY_TANLOV) asosiy(null); UY_TANLOV = null; }
+function uyBelgi() { return L.divIcon({ className: '', html: '<div class="mk-uy">🏠</div>', iconSize: [26, 26], iconAnchor: [13, 22] }); }
+function uylarYukla() {
+  var el = $('uylar'); if (!el) return;
+  el.innerHTML = '<div class="bosh">Yuklanmoqda…</div>';
+  api('ilovaUylar', [INIT]).then(function (r) { UYLAR = r; uylarChiz(); }).catch(function (e) { el.innerHTML = '<div class="bosh">' + esc(e.message) + '</div>'; });
+}
+function uylarChiz() {
+  var el = $('uylar'); if (!el || !UYLAR) return;
+  uyQatlamTozala();
+  var l = UYLAR.xodimlar, bor = l.filter(function (x) { return x.uy; }).length;
+  var h = '<div class="uybar"><b>🏠 ' + bor + ' / ' + l.length + ' xodimning uyi belgilangan</b><span style="color:var(--hint);font-size:13px">Xodimni tanlang, keyin xaritada uyi turgan joyni bosing.</span></div>';
+  h += l.map(function (x) { return '<button class="it" data-u="' + esc(x.uid) + '">' + ava(x.ism) + '<span class="tx"><div>' + esc(x.ism) + '</div><small>' + (x.uy ? 'Uy belgilangan' : 'Uy belgilanmagan') + '</small></span><span class="pill ' + (x.uy ? 'p-ok">🏠' : 'p-bad">Yo\'q') + '</span></button>'; }).join('');
+  el.innerHTML = h;
+  el.querySelectorAll('[data-u]').forEach(function (b) { b.addEventListener('click', function () { sezgi('tanlov'); uyRejim(b.getAttribute('data-u')); }); });
+  if (!XARITA) return;
+  UY_QATLAM = L.layerGroup().addTo(XARITA);
+  var pts = [];
+  l.forEach(function (x) { if (!x.uy) return; pts.push([x.uy.lat, x.uy.lon]); L.circle([x.uy.lat, x.uy.lon], { radius: UYLAR.radius, color: '#d64545', weight: 1, dashArray: '4 4', fillOpacity: .06 }).addTo(UY_QATLAM); L.marker([x.uy.lat, x.uy.lon], { icon: uyBelgi() }).bindTooltip(esc(x.ism), { direction: 'top', offset: [0, -18] }).addTo(UY_QATLAM); });
+  if (pts.length) XARITA.fitBounds(pts, { padding: [40, 40], maxZoom: 15 });
+}
+function uyRejim(uid) {
+  var x = UYLAR && UYLAR.xodimlar.find(function (q) { return q.uid === uid; }); if (!x || !XARITA) return;
+  uyQatlamTozala();
+  UY_TANLOV = { x: x, nuqta: x.uy ? [x.uy.lat, x.uy.lon] : null };
+  UY_QATLAM = L.layerGroup().addTo(XARITA);
+  var el = $('uylar');
+  el.innerHTML = '<div class="uybar"><b>🏠 ' + esc(x.ism) + '</b><span style="color:var(--hint);font-size:13px;flex:1 1 100%">Xaritada uyi turgan joyni bosing. Qizil doira — ' + UYLAR.radius + ' m radius.</span><button class="asos" id="uysaq"' + (UY_TANLOV.nuqta ? '' : ' disabled') + '>Saqlash</button>' + (x.uy ? '<button class="xavf" id="uyoch2">O\'chirish</button>' : '') + '<button id="uybek">Bekor</button></div>';
+  uyNuqtaChiz();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (UY_TANLOV.nuqta) XARITA.setView(UY_TANLOV.nuqta, 16);
+  XARITA.on('click', uyBosildi);
+  $('uybek').addEventListener('click', function () { uylarChiz(); });
+  UY_TANLOV.saqla = function () {
+    var b = $('uysaq'); if (!UY_TANLOV || !UY_TANLOV.nuqta || UY_TANLOV.band) return; UY_TANLOV.band = true; if (b) { b.disabled = true; b.textContent = 'Saqlanmoqda…'; }
+    api('ilovaUySaqla', [INIT, { uid: x.uid, lat: UY_TANLOV.nuqta[0], lon: UY_TANLOV.nuqta[1] }]).then(function () { sezgi('success'); toast(x.ism + ': uy saqlandi'); uylarYukla(); })
+      .catch(function (e) { if (UY_TANLOV) UY_TANLOV.band = false; if (b) { b.disabled = false; b.textContent = 'Saqlash'; } toast(e.message); });
+  };
+  $('uysaq').addEventListener('click', function () { UY_TANLOV && UY_TANLOV.saqla(); });
+  if (UY_TANLOV.nuqta) asosiy('🏠 Uyni saqlash — ' + x.ism, UY_TANLOV.saqla);
+  if ($('uyoch2')) $('uyoch2').addEventListener('click', function () {
+    var b = this; b.disabled = true;
+    api('ilovaUySaqla', [INIT, { uid: x.uid, ochir: true }]).then(function () { toast(x.ism + ': uy o\'chirildi'); uylarYukla(); }).catch(function (e) { b.disabled = false; toast(e.message); });
+  });
+}
+function uyNuqtaChiz() {
+  if (!UY_QATLAM || !UY_TANLOV) return;
+  UY_QATLAM.clearLayers();
+  if (!UY_TANLOV.nuqta) return;
+  L.circle(UY_TANLOV.nuqta, { radius: UYLAR.radius, color: '#d64545', weight: 2, dashArray: '6 6', fillOpacity: .1 }).addTo(UY_QATLAM);
+  L.marker(UY_TANLOV.nuqta, { icon: uyBelgi() }).addTo(UY_QATLAM);
+}
+function uyBosildi(e) {
+  if (!UY_TANLOV) return;
+  UY_TANLOV.nuqta = [e.latlng.lat, e.latlng.lng]; sezgi('tanlov'); uyNuqtaChiz();
+  var b = $('uysaq'); if (b) b.disabled = false;
+  asosiy('🏠 Uyni saqlash — ' + UY_TANLOV.x.ism, UY_TANLOV.saqla);
 }
 
 /* ---------- TUGMA ORQALI JOYLASHUV (Zoom / tasdiq) ---------- */
@@ -794,6 +858,10 @@ function joyRejim(rejim) {
         var och = function () { try { TG.openLink(r.url); } catch (e) { location.href = r.url; } };
         $('zoom').addEventListener('click', och);
         setTimeout(och, 600);
+      } else if (r.uyda) {
+        sezgi('warning');
+        joyEkran('xato', 'Ish joyida emas deb qayd etildi', r.vaqt + '. ' + r.xabar, '<button class="btn" id="yop">Yopish</button>');
+        $('yop').addEventListener('click', function () { try { TG.close(); } catch (e) {} });
       } else {
         joyEkran('ok', selfi ? 'Selfi va joylashuv qabul qilindi' : 'Joylashuv qabul qilindi', r.vaqt + (r.xabar ? '. ' + r.xabar : '. Rahmat!'), '<button class="btn" id="yop">Yopish</button>');
         $('yop').addEventListener('click', function () { try { TG.close(); } catch (e) {} });
