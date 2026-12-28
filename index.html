@@ -791,23 +791,54 @@ function uyBosildi(e) {
   asosiy('🏠 Uyni saqlash — ' + UY_TANLOV.x.ism, UY_TANLOV.saqla);
 }
 
-/* ---------- 28.12: XODIM UY MANZILINI YUBORADI (?m=uy) ---------- */
+/* ---------- 28.12: XODIM UY MANZILINI XARITADAN BELGILAYDI (?m=uy) ---------- */
+var UYX = null, UYX_NUQTA = null, UYX_QATLAM = null;
 function uyYuborRejim() {
-  joyEkran('kut', 'Uy manzilini yuborish', 'Siz hozir uyingizdamisiz? Joylashuv telefon GPS\'idan olinadi va uy manzilingiz sifatida saqlanadi. Manzil bir marta yuboriladi.', '<button class="btn" id="uyha">Ha, men uydaman — yuborish</button><button class="btn ikkinchi" id="uyyoq">Hozir uyda emasman</button>');
-  $('uyyoq').addEventListener('click', function () { joyEkran('kut', 'Keyinroq yuboring', 'Uyga yetib borgach, bot xabaridagi «🏠 Uy manzilimni yuborish» tugmasini qayta bosing.', '<button class="btn" id="yop">Yopish</button>'); $('yop').addEventListener('click', function () { try { TG.close(); } catch (e) {} }); });
-  $('uyha').addEventListener('click', function () {
-    joyEkran('kut', 'Joylashuv aniqlanmoqda', 'Bir necha soniya kuting. Telefon so\'rasa, joylashuvga ruxsat bering.');
-    joyOl(function (x, p) {
-      if (x) { joyEkran('xato', x.xabar || 'Joylashuv olinmadi', 'Telefonda joylashuv (GPS) yoqilganini tekshiring va qayta urining.', '<button class="btn" id="qayta">Qayta urinish</button>'); sezgi('error'); $('qayta').addEventListener('click', uyYuborRejim); return; }
-      joyEkran('kut', 'Yuborilmoqda', 'Uy manzilingiz saqlanmoqda…');
-      api('ilovaUyYubor', [INIT, { lat: p.lat, lon: p.lon, aniq: p.aniq, platform: (TG && TG.platform) || '' }]).then(function (r) {
-        if (!r || !r.ok) { joyEkran('xato', r && r.bor ? 'Uy manzili allaqachon bor' : 'Yuborib bo\'lmadi', (r && r.xabar) || 'Qayta urinib ko\'ring.', r && r.bor ? '<button class="btn" id="yop">Yopish</button>' : '<button class="btn" id="qayta">Qayta urinish</button>'); if ($('qayta')) $('qayta').addEventListener('click', uyYuborRejim); if ($('yop')) $('yop').addEventListener('click', function () { try { TG.close(); } catch (e) {} }); sezgi('error'); return; }
-        sezgi('success');
-        joyEkran('ok', r.sinov ? 'Sinov: hammasi ishladi' : 'Uy manzili saqlandi', r.sinov ? 'Rahbar sinovi — manzil saqlanmadi (±' + r.aniq + ' m).' : r.vaqt + ' da qabul qilindi. Rahmat!', '<button class="btn" id="yop">Yopish</button>');
-        $('yop').addEventListener('click', function () { try { TG.close(); } catch (e) {} });
-      }).catch(function (e) { joyEkran('xato', 'Yuborib bo\'lmadi', e.message, '<button class="btn" id="qayta">Qayta urinish</button>'); $('qayta').addEventListener('click', uyYuborRejim); });
+  asosiy(null); UYX_NUQTA = null;
+  $('app').innerHTML = '<div class="selfi" style="text-align:left"><h2 style="text-align:center">Uy manzilingizni belgilang</h2><p style="text-align:center">Xaritani suring va kattalashtiring, keyin uyingiz turgan joyni bosing.</p><div class="card"><div class="xarita" id="uyxarita" style="height:58vh"></div></div><div class="ikki-btn" style="margin-top:12px"><button class="btn ikkinchi2" id="uymen">📍 Mening joylashuvim</button><button class="btn" id="uyyub" disabled>Yuborish</button></div></div>';
+  leafletYukla(function () {
+    var el = $('uyxarita'); if (!el) return;
+    UYX = L.map(el, { crs: L.CRS.EPSG3395, zoomControl: true, attributionControl: true }).setView([41.3111, 69.2797], 12);
+    L.tileLayer('https://core-renderer-tiles.maps.yandex.net/tiles?l=map&x={x}&y={y}&z={z}&scale=' + (window.devicePixelRatio > 1 ? 2 : 1) + '&lang=ru_RU', { maxZoom: 19, tileSize: 256, attribution: '&copy; Яндекс' }).addTo(UYX);
+    UYX.attributionControl.setPrefix(false);
+    UYX_QATLAM = L.layerGroup().addTo(UYX);
+    UYX.on('click', function (e) {
+      UYX_NUQTA = [e.latlng.lat, e.latlng.lng]; sezgi('tanlov');
+      UYX_QATLAM.clearLayers(); L.marker(UYX_NUQTA, { icon: uyBelgi() }).addTo(UYX_QATLAM);
+      $('uyyub').disabled = false; asosiy('🏠 Uy manzilini yuborish', uyYuborish);
     });
   });
+  $('uymen').addEventListener('click', function () {
+    var b = this; b.disabled = true; b.textContent = 'Aniqlanmoqda…';
+    joyTez(function (p) {
+      b.disabled = false; b.textContent = '📍 Mening joylashuvim';
+      if (!p || !UYX) { toast('Joylashuv olinmadi. Uyingizni xaritadan o\'zingiz toping.'); return; }
+      UYX.setView([p.lat, p.lon], 17); toast('Xarita joylashuvingizga surildi — uyingizni bosing');
+    });
+  });
+  $('uyyub').addEventListener('click', uyYuborish);
+}
+// Ekranni almashtirmaydigan tezkor joylashuv (faqat xaritani surish uchun)
+function joyTez(cb) {
+  var LM = TG && TG.LocationManager, tamom = false, yak = function (p) { if (!tamom) { tamom = true; cb(p); } };
+  setTimeout(function () { yak(null); }, 12000);
+  var brauzer = function () { if (!navigator.geolocation) return yak(null); navigator.geolocation.getCurrentPosition(function (q) { yak({ lat: q.coords.latitude, lon: q.coords.longitude }); }, function () { yak(null); }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }); };
+  if (LM && LM.init) { try { LM.init(function () { if (!LM.isLocationAvailable) return brauzer(); LM.getLocation(function (l) { l ? yak({ lat: l.latitude, lon: l.longitude }) : brauzer(); }); }); } catch (e) { brauzer(); } }
+  else brauzer();
+}
+function uyYuborish() {
+  if (!UYX_NUQTA) return;
+  var b = $('uyyub'); if (b) { b.disabled = true; b.textContent = 'Yuborilmoqda…'; }
+  asosiy(null);
+  api('ilovaUyYubor', [INIT, { lat: UYX_NUQTA[0], lon: UYX_NUQTA[1], xarita: true, platform: (TG && TG.platform) || '' }]).then(function (r) {
+    if (!r || !r.ok) {
+      if (r && r.bor) { joyEkran('xato', 'Uy manzili allaqachon bor', r.xabar, '<button class="btn" id="yop">Yopish</button>'); $('yop').addEventListener('click', function () { try { TG.close(); } catch (e) {} }); return; }
+      if (b) { b.disabled = false; b.textContent = 'Yuborish'; } toast((r && r.xabar) || 'Yuborib bo\'lmadi'); sezgi('error'); return;
+    }
+    sezgi('success');
+    joyEkran('ok', r.sinov ? 'Sinov: hammasi ishladi' : 'Uy manzili saqlandi', r.sinov ? 'Rahbar sinovi — manzil saqlanmadi.' : r.vaqt + ' da qabul qilindi. Rahmat!', '<button class="btn" id="yop">Yopish</button>');
+    $('yop').addEventListener('click', function () { try { TG.close(); } catch (e) {} });
+  }).catch(function (e) { if (b) { b.disabled = false; b.textContent = 'Yuborish'; } toast(e.message); });
 }
 
 /* ---------- TUGMA ORQALI JOYLASHUV (Zoom / tasdiq) ---------- */
