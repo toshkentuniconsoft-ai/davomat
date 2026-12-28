@@ -250,6 +250,10 @@ button:active:not(:disabled), .day:active, .type:active, .it:active, .nuqta:acti
 .bolimlar{display:flex;gap:6px;margin:-2px 0 12px;overflow-x:auto;scrollbar-width:none}.bolimlar::-webkit-scrollbar{display:none}.bolim{flex:0 0 auto;padding:7px 14px;border-radius:var(--r-sm);border:1px solid var(--sep);background:var(--card);color:var(--tx);font:inherit;font-size:13px;font-weight:600;cursor:pointer}.bolim.on{background:var(--acc);color:var(--acctx);border-color:var(--acc)}
 .selfi{padding:18px 16px 24px;text-align:center}.selfi h2{font-size:18px;margin:4px 0 6px}.selfi p{color:var(--hint);margin:0 0 14px;font-size:14px}.sv{position:relative;border-radius:var(--r-lg);overflow:hidden;background:#000;aspect-ratio:3/4;margin:0 auto 16px;max-width:340px}.sv video,.sv img{width:100%;height:100%;object-fit:cover;display:block}.sv img{object-fit:contain}.sv video{transform:scaleX(-1)}.sram{position:absolute;inset:10% 17% 24%;border:2px dashed rgba(255,255,255,.6);border-radius:50%;pointer-events:none}.selfi .ikkinchi{background:var(--fld);color:var(--tx);margin-top:10px}.sbtn{border:0;background:var(--fld);color:var(--tx);border-radius:var(--r-sm);padding:3px 9px;font-size:15px;cursor:pointer;flex:0 0 auto}.smod{position:fixed;inset:0;background:rgba(0,0,0,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:10000;padding:20px}.smod img{max-width:100%;max-height:78vh;border-radius:var(--r-md)}.smod p{color:#fff;text-align:center;font-size:13px;margin:12px 0 0}
 .uybar{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px;align-items:center;border-bottom:1px solid var(--sep)}.uybar b{flex:1 1 100%;font-size:14px}.uybar button{flex:1;padding:10px;border:0;border-radius:var(--r-sm);font:inherit;font-weight:600;cursor:pointer;background:var(--fld);color:var(--tx)}.uybar .asos{background:var(--acc);color:var(--acctx)}.uybar .asos:disabled{opacity:.45}.uybar .xavf{color:var(--bad)}.mk-uy{font-size:24px;line-height:1;filter:drop-shadow(0 1px 2px rgba(0,0,0,.55))}
+.xseg { display: flex; gap: 4px; padding: 3px; border-radius: var(--r-md); background: var(--fld); margin: 0 0 14px; }
+.xseg button { flex: 1; border: 0; background: transparent; padding: 10px 4px; border-radius: var(--r-sm); font-size: 14px; font-weight: 600; color: var(--hint); cursor: pointer; white-space: nowrap; }
+.xseg button span { font-weight: 500; opacity: .7; }
+.xseg button.on { background: var(--card); color: var(--tx); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
 </style>
 </head>
 <body>
@@ -680,6 +684,15 @@ function mrjYukla() {
 }
 
 /* ---------- XARITA ---------- */
+var XTAB = 'j'; // 28.12: Xarita ostidagi bo'limlar — Jonli joylashuv / Uy manzillari
+function xTanla(x) {
+  if (!$('xseg')) return;
+  XTAB = x; sezgi('tanlov');
+  document.querySelectorAll('#xseg [data-x]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-x') === x); });
+  ['j', 'u'].forEach(function (k) { var e = $('xb-' + k); if (e) e.hidden = k !== x; });
+  try { uyQatlamTozala(); tarixYop(); } catch (e) {}
+  if (x === 'u') uylarYukla();
+}
 function xaritaHtml(geo) {
   var h = '<div class="blk"><div class="card"><div class="xarita" id="xarita"></div></div></div><div class="blk" id="tarix" style="display:none"></div>';
   h += '<div class="blk"><div class="cap">Jonli joylashuv<span>' + geo.length + '</span></div><div class="card">';
@@ -687,8 +700,10 @@ function xaritaHtml(geo) {
     return '<button class="it" data-g="' + esc(g.ism) + '" data-t="' + esc(g.toliq || g.ism) + '">' + ava(g.ism) + '<span class="tx"><div>' + esc(g.ism) + '</div><small>Oxirgi: ' + esc(g.vaqt) + (g.daq > 0 ? ', ' + daqMatn(g.daq) : '') + (g.selfi ? ' · 📷 selfi' : '') + '</small></span><span class="pill ' + (g.faol ? 'p-ok">Faol' : 'p-bad">O\'chgan') + '</span></button>';
   }).join('') : '<div class="bosh">Bugun hali hech kim jonli joylashuv yubormagan. Zoom havolasini botga yuborsangiz, xodimlar joylashuvini shu yerda ko\'rasiz.</div>';
   h += '</div><div class="izoh">Ismni bossangiz, xaritada ko\'rsatiladi; nuqtani bosib Yandex Xaritada ochishingiz mumkin. Kulrang nuqta — joylashuv eskirgan yoki ish vaqti tugagan.</div></div>';
-  return h + '<div class="blk"><div class="cap">Uy manzillari</div><div class="card" id="uylar"><button class="it" id="uyoch"><span class="mk-uy">🏠</span><span class="tx"><div>Uylarni ko\'rish va belgilash</div><small>Uydan 300 m ichida yuborilgan tasdiq «ish joyida emas» hisoblanadi</small></span></button></div></div>' +
-    '<div class="blk"><div class="cap">Tashkilotlar joyi</div><div class="card" id="tjoy"><button class="it" id="tjoch"><span class="mk-uy">🏢</span><span class="tx"><div>Tashkilotlarni xaritada ko\'rish va belgilash</div><small>Xodim uyi yonidagi tashkilotda bo\'lsa, «ish joyida» deb hisoblanishi uchun</small></span></button></div></div>';
+  h = h.replace('<div class="blk"><div class="cap">Jonli joylashuv', '<div id="xb-j"' + (XTAB === 'j' ? '' : ' hidden') + '><div class="blk"><div class="cap">Jonli joylashuv') + '</div>';
+  h += '<div id="xb-u"' + (XTAB === 'u' ? '' : ' hidden') + '><div class="blk"><div class="cap">Uy manzillari</div><div class="card" id="uylar"><div class="bosh">Yuklanmoqda…</div></div><div class="izoh">Uydan 300 m ichida yuborilgan tasdiq «ish joyida emas» hisoblanadi.</div></div></div>';
+  var seg = '<div class="xseg" id="xseg"><button data-x="j"' + (XTAB === 'j' ? ' class="on"' : '') + '>📍 Jonli joylashuv <span>' + geo.length + '</span></button><button data-x="u"' + (XTAB === 'u' ? ' class="on"' : '') + '>🏠 Uy manzillari</button></div>';
+  return h.replace('<div class="blk" id="tarix"', seg + '<div class="blk" id="tarix"');
 }
 function yandexOch(lat, lon) { var u = 'https://yandex.uz/maps/?pt=' + lon + ',' + lat + '&z=17&l=map'; try { TG.openLink(u); } catch (e) { window.open(u, '_blank'); } }
 /* ---------- Joylashuv tarixi ---------- */
@@ -751,8 +766,8 @@ function xaritaChiz(geo) {
     });
     if (nuqtalar.length === 1) XARITA.setView(nuqtalar[0], 15);
     else if (nuqtalar.length > 1) XARITA.fitBounds(nuqtalar, { padding: [30, 30], maxZoom: 15 });
-    var ub = $('uyoch'); if (ub) ub.addEventListener('click', function () { sezgi('tanlov'); uylarYukla(); });
-    var tb = $('tjoch'); if (tb) tb.addEventListener('click', function () { sezgi('tanlov'); tjYukla(); });
+    document.querySelectorAll('#xseg [data-x]').forEach(function (b) { b.addEventListener('click', function () { var x = b.getAttribute('data-x'); if (x !== XTAB) xTanla(x); }); });
+    if (XTAB === 'u') uylarYukla();
     document.querySelectorAll('[data-g]').forEach(function (b) {
       b.addEventListener('click', function () { var m = MARKER[b.getAttribute('data-g')]; sezgi('tanlov'); window.scrollTo({ top: 0, behavior: 'smooth' }); if (m) { XARITA.setView(m.getLatLng(), 16); m.openPopup(); } tarixOch(b.getAttribute('data-g'), b.getAttribute('data-t'), 1); });
     });
@@ -818,69 +833,6 @@ function uyBosildi(e) {
   UY_TANLOV.nuqta = [e.latlng.lat, e.latlng.lng]; sezgi('tanlov'); uyNuqtaChiz();
   var b = $('uysaq'); if (b) b.disabled = false;
   asosiy('🏠 Uyni saqlash — ' + UY_TANLOV.x.ism, UY_TANLOV.saqla);
-}
-
-/* ---------- 28.12: TASHKILOTLAR JOYI (panel) ---------- */
-var TJ = null, TJ_QATLAM = null, TJ_TANLOV = null;
-var TJ_MANBA = { rahbar: ['p-ok', '✅ Belgilangan'], xodim: ['p-ok', '✅ Tasdiqlardan'], google: ['p-warn', '≈ Google, taxminiy'] };
-function tjQatlamTozala() { if (TJ_QATLAM && XARITA) XARITA.removeLayer(TJ_QATLAM); TJ_QATLAM = null; if (XARITA) XARITA.off('click', tjBosildi); if (TJ_TANLOV) asosiy(null); TJ_TANLOV = null; }
-function tjBelgi(m) { return L.divIcon({ className: '', html: '<div class="mk-uy" style="font-size:20px;opacity:' + (m === 'google' ? '.6' : '1') + '">🏢</div>', iconSize: [24, 24], iconAnchor: [12, 20] }); }
-function tjYukla() {
-  var el = $('tjoy'); if (!el) return;
-  el.innerHTML = '<div class="bosh">Yuklanmoqda…</div>';
-  api('ilovaTashJoylar', [INIT]).then(function (r) { TJ = r; tjChiz(); }).catch(function (e) { el.innerHTML = '<div class="bosh">' + esc(e.message) + '</div>'; });
-}
-function tjChiz() {
-  var el = $('tjoy'); if (!el || !TJ) return;
-  tjQatlamTozala();
-  var bor = TJ.l.filter(function (x) { return x[2] !== undefined; }), ish = bor.filter(function (x) { return x[4] !== 'google'; }).length;
-  el.innerHTML = '<div class="uybar"><b>🏢 ' + bor.length + ' / ' + TJ.l.length + ' tashkilotning joyi bor (' + ish + ' tasi aniq)</b><input id="tjq" placeholder="Tashkilotni qidiring…" autocomplete="off" style="flex:1 1 100%;padding:10px 12px;border-radius:var(--r-sm);border:1px solid var(--sep);background:var(--card);color:var(--tx);font:inherit"><span style="color:var(--hint);font-size:13px;flex:1 1 100%">≈ Google topgan joylar taxminiy — tekshirib, kerak bo\'lsa to\'g\'rilang. Tashkilotni bosing, keyin xaritada binosini bosing.</span></div><div id="tjl"></div>';
-  $('tjq').addEventListener('input', function () { clearTimeout(tjChiz._t); var q = this.value; tjChiz._t = setTimeout(function () { tjRoyxat(q); }, 180); });
-  tjRoyxat('');
-}
-function tjRoyxat(q) {
-  var l = q && q.trim().length >= 2 ? tashQidir(TJ.l, q) : TJ.l.filter(function (x) { return x[2] !== undefined; }).slice(0, 30);
-  $('tjl').innerHTML = l.length ? l.map(function (x) { var m = TJ_MANBA[x[4]]; return '<button class="it" data-t="' + TJ.l.indexOf(x) + '"><span class="tx"><div>' + esc(x[0]) + '</div><small>' + (x[1] ? 'INN ' + esc(x[1]) : '') + '</small></span><span class="pill ' + (m ? m[0] + '">' + m[1] : 'p-bad">Joyi yo\'q') + '</span></button>'; }).join('') : '<div class="bosh">Topilmadi</div>';
-  $('tjl').querySelectorAll('[data-t]').forEach(function (b) { b.addEventListener('click', function () { sezgi('tanlov'); tjRejim(+b.getAttribute('data-t')); }); });
-  if (!XARITA) return;
-  if (TJ_QATLAM) XARITA.removeLayer(TJ_QATLAM);
-  TJ_QATLAM = L.layerGroup().addTo(XARITA);
-  var pts = [];
-  l.forEach(function (x) { if (x[2] === undefined) return; pts.push([x[2], x[3]]); L.marker([x[2], x[3]], { icon: tjBelgi(x[4]) }).bindTooltip(esc(x[0]), { direction: 'top', offset: [0, -16] }).addTo(TJ_QATLAM); });
-  if (pts.length && q) XARITA.fitBounds(pts, { padding: [40, 40], maxZoom: 16 });
-}
-function tjRejim(i) {
-  var x = TJ && TJ.l[i]; if (!x || !XARITA) return;
-  tjQatlamTozala();
-  TJ_TANLOV = { x: x, nuqta: x[2] !== undefined ? [x[2], x[3]] : null };
-  TJ_QATLAM = L.layerGroup().addTo(XARITA);
-  var m = TJ_MANBA[x[4]];
-  $('tjoy').innerHTML = '<div class="uybar"><b>🏢 ' + esc(x[0]) + '</b><span style="color:var(--hint);font-size:13px;flex:1 1 100%">' + (m ? 'Hozirgi joy: ' + m[1] + '. ' : 'Joyi hali belgilanmagan. ') + 'Xaritada tashkilot binosini bosing. Doira — ' + TJ.radius + ' m.</span><button class="asos" id="tjsaq"' + (TJ_TANLOV.nuqta ? '' : ' disabled') + '>Saqlash</button>' + (m ? '<button class="xavf" id="tjoch2">O\'chirish</button>' : '') + '<button id="tjbek">Orqaga</button></div>';
-  tjNuqtaChiz();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-  if (TJ_TANLOV.nuqta) XARITA.setView(TJ_TANLOV.nuqta, 17);
-  XARITA.on('click', tjBosildi);
-  $('tjbek').addEventListener('click', function () { tjChiz(); });
-  TJ_TANLOV.saqla = function () {
-    var b = $('tjsaq'); if (!TJ_TANLOV || !TJ_TANLOV.nuqta || TJ_TANLOV.band) return; TJ_TANLOV.band = true; if (b) { b.disabled = true; b.textContent = 'Saqlanmoqda…'; }
-    api('ilovaTashJoySaqla', [INIT, { nomi: x[0], inn: x[1] || '', lat: TJ_TANLOV.nuqta[0], lon: TJ_TANLOV.nuqta[1] }]).then(function () { sezgi('success'); toast('Saqlandi: ' + x[0]); tjYukla(); })
-      .catch(function (e) { if (TJ_TANLOV) TJ_TANLOV.band = false; if (b) { b.disabled = false; b.textContent = 'Saqlash'; } toast(e.message); });
-  };
-  $('tjsaq').addEventListener('click', function () { TJ_TANLOV && TJ_TANLOV.saqla(); });
-  if (TJ_TANLOV.nuqta) asosiy('🏢 Joyni saqlash', TJ_TANLOV.saqla);
-  if ($('tjoch2')) $('tjoch2').addEventListener('click', function () { var b = this; b.disabled = true; api('ilovaTashJoySaqla', [INIT, { nomi: x[0], inn: x[1] || '', ochir: true }]).then(function () { toast('O\'chirildi'); tjYukla(); }).catch(function (e) { b.disabled = false; toast(e.message); }); });
-}
-function tjNuqtaChiz() {
-  if (!TJ_QATLAM || !TJ_TANLOV) return;
-  TJ_QATLAM.clearLayers(); if (!TJ_TANLOV.nuqta) return;
-  L.circle(TJ_TANLOV.nuqta, { radius: TJ.radius, color: '#2481cc', weight: 2, dashArray: '6 6', fillOpacity: .08 }).addTo(TJ_QATLAM);
-  L.marker(TJ_TANLOV.nuqta, { icon: tjBelgi('rahbar') }).addTo(TJ_QATLAM);
-}
-function tjBosildi(e) {
-  if (!TJ_TANLOV) return;
-  TJ_TANLOV.nuqta = [e.latlng.lat, e.latlng.lng]; sezgi('tanlov'); tjNuqtaChiz();
-  var b = $('tjsaq'); if (b) b.disabled = false;
-  asosiy('🏢 Joyni saqlash', TJ_TANLOV.saqla);
 }
 
 /* ---------- 28.12: XODIM UY MANZILINI XARITADAN BELGILAYDI (?m=uy) ---------- */
