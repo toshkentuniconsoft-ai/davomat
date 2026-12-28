@@ -440,25 +440,29 @@ function tashkilotBolim(d) {
     try { c.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); } catch (e) {}
   });
   var nomi = $('nomi'), sug = $('sug');
+  TTANLOV = null; TYOQ = false;
   nomi.addEventListener('input', function () {
-    var q = norm(nomi.value), raw = nomi.value.trim();
-    if (q.length < 2) { sug.style.display = 'none'; return; }
-    var t = d.tashkilotlar.filter(function (x) { return norm(x[0]).indexOf(q) >= 0 || (x[1] && /^\d+$/.test(raw) && x[1].indexOf(raw) === 0); }).slice(0, 25);
+    TTANLOV = null; TYOQ = false;
+    var raw = nomi.value.trim();
+    if (norm(raw).length < 2) { sug.style.display = 'none'; return; }
+    var t = tashQidir(d.tashkilotlar, raw);
     sug.innerHTML = t.map(function (x) {
       var i = x[0].toLowerCase().indexOf(raw.toLowerCase()), n = i >= 0 && raw ? esc(x[0].slice(0, i)) + '<mark>' + esc(x[0].slice(i, i + raw.length)) + '</mark>' + esc(x[0].slice(i + raw.length)) : esc(x[0]);
       return '<button data-i="' + d.tashkilotlar.indexOf(x) + '">' + n + '<small>' + (x[1] ? 'INN ' + esc(x[1]) : '') + '</small></button>';
-    }).join('');
-    sug.style.display = t.length ? 'block' : 'none';
+    }).join('') + (raw.length >= 3 ? '<button data-yoq="1" style="color:var(--hint)">' + (t.length ? 'Ro\'yxatda topilmadimi? ' : 'Ro\'yxatda topilmadi. ') + '«' + esc(raw) + '» ni ro\'yxatda yo\'q tashkilot sifatida yuborish<small>Rahbarga ogohlantirish boradi</small></button>' : '');
+    sug.style.display = 'block';
   });
   sug.addEventListener('click', function (e) {
+    if (e.target.closest('[data-yoq]')) { TTANLOV = null; TYOQ = true; sug.style.display = 'none'; sezgi('tanlov'); toast('Ro\'yxatda yo\'q tashkilot sifatida yuboriladi'); $('inn').focus(); return; }
     var r = e.target.closest('[data-i]'); if (!r) return;
     var x = d.tashkilotlar[+r.getAttribute('data-i')];
-    nomi.value = x[0]; $('inn').value = x[1] || ''; sug.style.display = 'none'; sezgi('tanlov'); $('masul').focus();
+    nomi.value = x[0]; $('inn').value = x[1] || ''; TTANLOV = x; TYOQ = false; sug.style.display = 'none'; sezgi('tanlov'); $('masul').focus();
   });
   document.querySelectorAll('[data-o]').forEach(function (r) {
     r.addEventListener('click', function () {
       var o = d.oxirgi[+r.getAttribute('data-o')];
       nomi.value = o.nomi; $('inn').value = o.inn || ''; $('masul').value = o.masul || ''; sezgi('tanlov');
+      TTANLOV = d.tashkilotlar.find(function (x) { return x[0] === o.nomi; }) || null; TYOQ = !TTANLOV;
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
   });
@@ -476,11 +480,34 @@ function kunKor() {
 
 function xatoKor(id, m) { var e = $(id); if (!e) return; e.textContent = m || ''; e.style.display = m ? 'block' : 'none'; if (m) sezgi('error'); }
 
+/* 28.12: tashkilot qidiruvi — kirill→lotin, imlo xatosi (1–2 harf) kechiriladi */
+var TTANLOV = null, TYOQ = false, TNORM = null;
+var KIR = { 'а':'a','б':'b','в':'v','г':'g','ғ':'g','д':'d','е':'e','ё':'yo','ж':'j','з':'z','и':'i','й':'y','к':'k','қ':'q','л':'l','м':'m','н':'n','о':'o','п':'p','р':'r','с':'s','т':'t','у':'u','ў':'o','ф':'f','х':'h','ҳ':'h','ц':'s','ч':'ch','ш':'sh','щ':'sh','ъ':'','ы':'i','ь':'','э':'e','ю':'yu','я':'ya' };
+function tnorm(s) { return norm(String(s || '').toLowerCase().replace(/[а-яёўқғҳ]/g, function (c) { return KIR[c] !== undefined ? KIR[c] : c; })).replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim(); }
+function lev(a, b, m) { if (Math.abs(a.length - b.length) > m) return m + 1; var p = [], i, j; for (j = 0; j <= b.length; j++) p[j] = j; for (i = 1; i <= a.length; i++) { var c = [i], mn = i; for (j = 1; j <= b.length; j++) { c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if (c[j] < mn) mn = c[j]; } if (mn > m) return m + 1; p = c; } return p[b.length]; }
+function tashQidir(l, raw) {
+  if (!TNORM || TNORM.l !== l) TNORM = { l: l, n: l.map(function (x) { var n = tnorm(x[0]); return { n: n, w: n.split(' ') }; }) };
+  var q = tnorm(raw), r1 = [], r2 = [];
+  if (/^\d+$/.test(raw.trim())) return l.filter(function (x) { return x[1] && x[1].indexOf(raw.trim()) === 0; }).slice(0, 25);
+  var qw = q.split(' ').filter(function (w) { return w.length >= 2; });
+  l.forEach(function (x, i) {
+    var t = TNORM.n[i];
+    if (t.n.indexOf(q) >= 0) { r1.push(x); return; }
+    if (!qw.length) return;
+    var hamma = qw.every(function (w) { var m = w.length >= 7 ? 2 : (w.length >= 4 ? 1 : 0); return t.w.some(function (s) { return s.indexOf(w) === 0 || (m && lev(w, s.slice(0, w.length), m) <= m) || (m && lev(w, s, m) <= m); }); });
+    if (hamma) r2.push(x);
+  });
+  return r1.concat(r2).slice(0, 25);
+}
 function yubor() {
   var f = { sana: TANLANGAN, nomi: val('nomi'), inn: val('inn'), masul: val('masul'), maqsad: val('maqsad') };
   xatoKor('xato', '');
   if (!f.sana) return xatoKor('xato', 'Kunni tanlang.');
   if (f.nomi.length < 3) return xatoKor('xato', 'Tashkilot nomini yozing.');
+  // 28.12: faqat ro'yxatdan (yoki ongli ravishda «ro'yxatda yo'q» deb)
+  if (!TTANLOV && !TYOQ) { var aniq = (DATA.tashkilotlar || []).find(function (x) { return norm(x[0]) === norm(f.nomi); }); if (aniq) { TTANLOV = aniq; f.nomi = aniq[0]; if (!f.inn) f.inn = aniq[1] || ''; } }
+  if (!TTANLOV && !TYOQ) { $('nomi').dispatchEvent(new Event('input')); $('nomi').focus(); return xatoKor('xato', 'Tashkilotni ro\'yxatdan tanlang. Ro\'yxatda bo\'lmasa, pastdagi «ro\'yxatda yo\'q» qatorini bosing.'); }
+  f.royxatdaYoq = !!TYOQ;
   if (f.inn && !/^\d{9}$/.test(f.inn)) return xatoKor('xato', 'INN 9 ta raqamdan iborat bo\'lishi kerak.');
   band(true, 'yubor', 'Yuborish');
   api('ilovaYubor', [INIT, f]).then(function (r) {
