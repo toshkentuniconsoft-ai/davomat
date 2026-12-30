@@ -487,7 +487,7 @@ function xatoKor(id, m) { var e = $(id); if (!e) return; e.textContent = m || ''
 /* 28.12: tashkilot qidiruvi — kirill→lotin, imlo xatosi (1–2 harf) kechiriladi */
 var TTANLOV = null, TYOQ = false, TNORM = null;
 var KIR = { 'а':'a','б':'b','в':'v','г':'g','ғ':'g','д':'d','е':'e','ё':'yo','ж':'j','з':'z','и':'i','й':'y','к':'k','қ':'q','л':'l','м':'m','н':'n','о':'o','п':'p','р':'r','с':'s','т':'t','у':'u','ў':'o','ф':'f','х':'h','ҳ':'h','ц':'s','ч':'ch','ш':'sh','щ':'sh','ъ':'','ы':'i','ь':'','э':'e','ю':'yu','я':'ya' };
-function tnorm(s) { return norm(String(s || '').toLowerCase().replace(/[а-яёўқғҳ]/g, function (c) { return KIR[c] !== undefined ? KIR[c] : c; })).replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim(); }
+function tnorm(s) { return norm(String(s || '').toLowerCase().replace(/[а-яёўқғҳ]/g, function (c) { return KIR[c] !== undefined ? KIR[c] : c; })).replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim().replace(/\bof+is\b/g, 'office'); }
 function lev(a, b, m) { if (Math.abs(a.length - b.length) > m) return m + 1; var p = [], i, j; for (j = 0; j <= b.length; j++) p[j] = j; for (i = 1; i <= a.length; i++) { var c = [i], mn = i; for (j = 1; j <= b.length; j++) { c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if (c[j] < mn) mn = c[j]; } if (mn > m) return m + 1; p = c; } return p[b.length]; }
 function tashQidir(l, raw) {
   if (!TNORM || TNORM.l !== l) TNORM = { l: l, n: l.map(function (x) { var n = tnorm(x[0]); return { n: n, w: n.split(' ') }; }) };
