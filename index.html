@@ -383,7 +383,7 @@ function bolimAlmash(id) {
 function skelet() { $('app').innerHTML = '<div class="sk" style="height:58px;background:transparent"></div><div class="sk" style="height:42px"></div><div class="sk" style="height:170px"></div><div class="sk" style="height:220px"></div>'; }
 function bosEkran(e, t, m) { asosiy(null); $('app').innerHTML = '<div class="bos"><div class="e">' + e + '</div><h2>' + esc(t) + '</h2><p>' + esc(m) + '</p></div>'; }
 function xato(e) { bosEkran('⚠️', 'Ma\'lumotni ochib bo\'lmadi', e && e.message ? e.message : String(e)); }
-function yukla() { return api('ilovaMalumot', [INIT]).then(chiz); }
+function yukla() { var fm = new URLSearchParams(location.search).get('m') === 'forma'; return api('ilovaMalumot', fm ? [INIT, { forma: true }] : [INIT]).then(function (d) { if (d && d.sinov) setTimeout(function () { toast('🧪 Sinov rejimi — jadvalga hech narsa yozilmaydi'); }, 700); return chiz(d); }); }
 
 (function () {
   if (TG) { try { TG.ready(); TG.expand(); } catch (e) {} INIT = TG.initData || ''; mavzu(); }
